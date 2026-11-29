@@ -125,8 +125,7 @@
                             <p class="text-xl sm:text-2xl font-bold text-amber-600 leading-none">{{ number_format($vendorAverageRating, 1) }} ★</p>
                             <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mt-1">{{ $vendorReviewsCount }} {{ $vendorReviewsCount === 1 ? __('Review') : __('Reviews') }}</p>
                         @else
-                            <p class="text-xl sm:text-2xl font-bold text-emerald-700 leading-none">4.9 ★</p>
-                            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mt-1">{{ __('Trust Score') }}</p>
+                            <p class="text-sm font-semibold text-slate-600">{{ __('No reviews yet') }}</p>
                         @endif
                     </div>
                 </div>

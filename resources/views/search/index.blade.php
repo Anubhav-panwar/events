@@ -4,12 +4,23 @@
     @endpush
 
     {{-- Hero Search Bar --}}
-    <div class="bg-gradient-to-br from-emerald-700 via-teal-700 to-sky-700 pt-10 pb-14">
+    <div x-data="{ editing: {{ request()->query() && !$errors->any() ? 'false' : 'true' }} }" class="bg-gradient-to-br from-emerald-700 via-teal-700 to-sky-700" :class="editing ? 'pt-10 pb-14' : 'py-5'">
         <div class="app-content text-center">
             <h1 class="text-3xl md:text-4xl font-bold text-white mb-2">{{ __('Explore Events') }}</h1>
-            <p class="text-emerald-100 mb-8 text-sm">{{ __('Find events near you or search any destination around the world') }}</p>
+            <p x-show="editing" class="text-emerald-100 mb-8 text-sm">{{ __('Find events near you or search any destination around the world') }}</p>
 
-            <form method="GET" action="{{ route('search') }}" id="searchForm" class="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-5 max-w-4xl mx-auto">
+            <div x-show="!editing" class="flex flex-wrap justify-center items-center gap-3 mt-3" style="display: none;">
+                <span class="text-white text-sm">{{ __('Search results') }}@if(request('q')): {{ request('q') }}@endif @if(request('place')) ? {{ request('place') }}@endif</span>
+                <button type="button" @click="editing = true; $nextTick(() => document.querySelector('#searchForm input[name=q]').focus())" class="btn-secondary text-sm" aria-controls="searchForm">{{ __('Edit Filters') }}</button>
+                <a href="{{ route('search') }}" class="btn-secondary text-sm">{{ __('Clear') }}</a>
+            </div>
+            <form x-show="editing" method="GET" action="{{ route('search') }}" id="searchForm" class="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-5 max-w-4xl mx-auto">
+                <input type="hidden" name="submitted" value="1">
+                @if($errors->any())
+                    <div role="alert" class="mb-4 rounded-xl bg-red-50 p-3 text-left text-sm text-red-800">
+                        <ul class="list-disc pl-5">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+                    </div>
+                @endif
                 {{-- Row 1: Main Search --}}
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
                     <div class="relative">
@@ -113,15 +124,15 @@
         <div class="app-content space-y-6">
 
             {{-- Map (collapsible) --}}
-            <div x-data="{ showMap: {{ request()->hasAny(['lat','lng','place','city']) ? 'true' : 'false' }} }">
-                <div class="flex items-center justify-between mb-3">
-                    <div class="text-sm text-slate-600">
-                        <span class="font-semibold text-slate-900">{{ $events->total() }}</span> {{ __('events found') }}
+            <div x-data="{ showMap: {{ ((request()->filled('lat') && request()->filled('lng')) || request()->filled('place') || request()->filled('city')) ? 'true' : 'false' }} }">
+                <div class="relative flex flex-col sm:flex-row items-center justify-center gap-3 mb-3">
+                    <div class="text-center text-lg font-bold text-slate-900" aria-live="polite">
+                        {{ $events->total() }} {{ $events->total() === 1 ? __('event found') : __('events found') }}
                         @if(request('q'))
                             {{ __('for') }} "<span class="italic">{{ request('q') }}</span>"
                         @endif
                     </div>
-                    <button @click="showMap = !showMap" class="btn-secondary text-xs px-4 py-2">
+                    <button @click="showMap = !showMap; $nextTick(() => window.dispatchEvent(new Event('resize')))" :aria-expanded="showMap.toString()" aria-controls="eventsMap" class="btn-secondary text-xs px-4 py-2 sm:absolute sm:right-0">
                         <svg class="w-4 h-4 mr-1 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
                         <span x-text="showMap ? '{{ __('Hide Map') }}' : '{{ __('Show Map') }}'">{{ __('Show Map') }}</span>
                     </button>
@@ -189,7 +200,7 @@
             {{-- Results --}}
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 @forelse($events as $event)
-                    <x-event-card :event="$event" />
+                    <x-event-card :event="$event" :return-to="request()->getRequestUri()" />
                 @empty
                     <div class="md:col-span-3 surface p-12 text-center">
                         <div class="text-5xl mb-4">🔍</div>
@@ -210,17 +221,32 @@
                 'title' => $e->title,
                 'lat'   => $e->latitude,
                 'lng'   => $e->longitude,
-                'url'   => route('events.show', $e->slug),
+                'url'   => route('events.show', ['slug' => $e->slug, 'return_to' => request()->getRequestUri()]),
                 'date'  => optional($e->event_date)->format('M j, Y'),
                 'type'  => $e->event_type,
             ];
         })->filter(function ($e) {
-            return !is_null($e['lat']) && !is_null($e['lng']);
+            return is_numeric($e['lat']) && is_numeric($e['lng']) && $e['lat'] >= -90 && $e['lat'] <= 90 && $e['lng'] >= -180 && $e['lng'] <= 180;
         })->values();
     @endphp
     @push('scripts')
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <script>
+        // The URL identifies a search; session storage only remembers its local scroll position.
+        const scrollKey = 'event-search-scroll:' + location.pathname + location.search;
+        try {
+            const savedScroll = sessionStorage.getItem(scrollKey);
+            if (savedScroll !== null) {
+                sessionStorage.removeItem(scrollKey);
+                requestAnimationFrame(() => window.scrollTo(0, Number(savedScroll) || 0));
+            }
+        } catch (error) {}
+        document.addEventListener('click', function (event) {
+            if (event.target.closest('[data-search-event-link]')) {
+                try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (error) {}
+            }
+        });
+
         const latField = document.getElementById('latField');
         const lngField = document.getElementById('lngField');
         const radiusField = document.getElementById('radiusField');
@@ -251,8 +277,9 @@
         });
 
         const mapEl = document.getElementById('eventsMap');
-        if (mapEl) {
+        if (mapEl && typeof L !== 'undefined') {
             const map = L.map('eventsMap');
+            window.addEventListener('resize', () => map.invalidateSize());
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
             }).addTo(map);
@@ -269,13 +296,25 @@
                         iconAnchor: [20, 20]
                     });
                     const m = L.marker([p.lat, p.lng], { icon }).addTo(map);
-                    m.bindPopup('<a href="' + p.url + '" style="font-weight:700;color:#059669">' + p.title + '</a><br><small>' + (p.date || '') + '</small>');
+                    const popup = document.createElement('div');
+                    const link = document.createElement('a');
+                    link.href = p.url;
+                    link.dataset.searchEventLink = '';
+                    link.className = 'font-bold text-emerald-600';
+                    link.textContent = p.title;
+                    const date = document.createElement('small');
+                    date.textContent = p.date || '';
+                    popup.append(link, document.createElement('br'), date);
+                    m.bindPopup(popup);
                     bounds.push([p.lat, p.lng]);
                 });
-                map.fitBounds(bounds, { padding: [30, 30] });
+                map.fitBounds(bounds, { padding: [30, 30], maxZoom: 14 });
             } else {
                 map.setView([20, 0], 2);
             }
+        } else if (mapEl) {
+            mapEl.textContent = {{ Js::from(__('The map is unavailable. You can still browse the event list.')) }};
+            mapEl.setAttribute('role', 'status');
         }
     </script>
     @endpush

@@ -44,6 +44,9 @@ class EventController extends Controller
         }
 
         $event->load(['reviews.user']);
+        if ($event->vendorProfile) {
+            $event->vendorProfile->loadCount('reviews')->loadAvg('reviews', 'rating');
+        }
 
         $user = $request->user();
         $userReview = $user ? $event->reviews->firstWhere('user_id', $user->id) : null;
@@ -79,6 +82,13 @@ class EventController extends Controller
             $reviewEligibilityMessage = __('Sign in with your ticket-booking account to leave a review.');
         }
 
+        if (config('reviews.post_event_policy')) {
+            $canReview = (bool) app(\App\Services\ReviewEligibilityService::class)->qualifyingOrder($user, $event);
+            if (!$canReview) {
+                $reviewEligibilityMessage = __('Feedback is available only after an eligible event has ended.');
+            }
+        }
+
         $reviewsCount = $event->reviews->count();
         $averageRating = $reviewsCount > 0 ? (float) round($event->reviews->avg('rating'), 1) : 0.0;
 
@@ -89,8 +99,20 @@ class EventController extends Controller
             }
         }
 
+        // Only a relative URL for the search route is accepted; never link to an external origin.
+        $returnTo = $request->query('return_to');
+        $backToResultsUrl = route('search');
+        if (is_string($returnTo) && strlen($returnTo) <= 4096 && !preg_match('/[\x00-\x1f\x7f\\\\]/', $returnTo)) {
+            $parts = parse_url($returnTo);
+            if ($parts !== false && !isset($parts['scheme']) && !isset($parts['host']) && !isset($parts['user']) && !isset($parts['fragment'])
+                && ($parts['path'] ?? '') === route('search', [], false)) {
+                $backToResultsUrl = route('search').(isset($parts['query']) ? '?'.$parts['query'] : '');
+            }
+        }
+
         return view('events.show', compact(
             'event',
+            'backToResultsUrl',
             'isSaved',
             'shareCounts',
             'recommendedEvents',

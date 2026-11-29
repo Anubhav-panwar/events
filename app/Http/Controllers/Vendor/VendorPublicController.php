@@ -62,6 +62,13 @@ class VendorPublicController extends Controller
             $vendorReviewEligibilityMessage = __('Sign in to leave a verified review for this organizer.');
         }
 
+        if (config('reviews.post_event_policy')) {
+            $canReviewVendor = (bool) app(\App\Services\ReviewEligibilityService::class)->qualifyingVendorOrder($user, $vendor);
+            if (!$canReviewVendor) {
+                $vendorReviewEligibilityMessage = __('Feedback is available only after an eligible event has ended.');
+            }
+        }
+
         $vendorReviewsCount = $vendor->reviews->count();
         $vendorAverageRating = $vendorReviewsCount > 0 ? (float) round($vendor->reviews->avg('rating'), 1) : 0.0;
 

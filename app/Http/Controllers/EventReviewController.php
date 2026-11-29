@@ -18,6 +18,30 @@ class EventReviewController extends Controller
             abort(403, __('Your account has been blocked by administrators.'));
         }
 
+        if (config('reviews.post_event_policy')) {
+            $order = app(\App\Services\ReviewEligibilityService::class)->qualifyingOrder($user, $event);
+            if (!$order) {
+                return back()->with('error', __('Feedback is available only after an eligible event has ended.'));
+            }
+            $validated = $request->validate([
+                'rating' => ['required', 'integer', 'between:1,5'],
+                'review' => ['nullable', 'string', 'max:1500'],
+            ]);
+            try {
+                EventReview::create([
+                    'event_id' => $event->id, 'user_id' => $user->id, 'order_id' => $order->id,
+                    'rating' => $validated['rating'], 'review' => trim($validated['review'] ?? '') ?: null,
+                    'is_verified_attendee' => (bool) config('reviews.require_check_in'),
+                ]);
+            } catch (\Illuminate\Database\QueryException $exception) {
+                if (!EventReview::where('event_id', $event->id)->where('user_id', $user->id)->exists()) {
+                    throw $exception;
+                }
+                return back()->with('error', __('Feedback has already been submitted for this event.'));
+            }
+            return back()->with('status', __('Thank you! Your review has been published.'));
+        }
+
         // 1. Prevent host vendor from reviewing own event
         if ($user->vendorProfile && (int) $event->vendor_profile_id === (int) $user->vendorProfile->id) {
             return back()->with('error', __('Organizers cannot review their own events.'));
@@ -65,6 +89,7 @@ class EventReviewController extends Controller
 
     public function destroy(Request $request, string $slug, EventReview $review)
     {
+        abort_unless(Event::where('slug', $slug)->whereKey($review->event_id)->exists(), 404);
         $user = $request->user();
         abort_unless($review->user_id === $user->id || $user->isAdmin(), 403);
 

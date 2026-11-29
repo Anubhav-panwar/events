@@ -152,6 +152,7 @@
 function googleMapPicker(config) {
     // Keep SDK objects outside Alpine's reactive object graph.
     const sdk = { map: null, marker: null, geocoder: null, autocomplete: null, leafletMap: null, leafletMarker: null };
+    let selectionVersion = 0;
     return {
         apiKey: config.apiKey || '',
         coords: {
@@ -310,12 +311,13 @@ function googleMapPicker(config) {
         },
 
         reverseGeocodeGoogle(lat, lng) {
+            const version = selectionVersion;
             this.isResolvingLocation = true;
             this.locationError = '';
             if (!sdk.geocoder) return this.reverseGeocodeFallback(lat, lng);
             try {
                 sdk.geocoder.geocode({ location: { lat, lng } }, (results, status) => {
-                    if (!this.isCurrentLocation(lat, lng)) return;
+                    if (version !== selectionVersion || !this.isCurrentLocation(lat, lng)) return;
                     if (status === 'OK' && results?.[0]) {
                         this.populateFormFieldsFromGooglePlace(results[0]);
                         this.isResolvingLocation = false;
@@ -329,6 +331,7 @@ function googleMapPicker(config) {
         },
 
         reverseGeocodeFallback(lat, lng) {
+            const version = selectionVersion;
             this.isResolvingLocation = true;
             this.locationError = '';
             return fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`, {
@@ -340,17 +343,17 @@ function googleMapPicker(config) {
                 return res.json();
             })
             .then(place => {
-                if (!this.isCurrentLocation(lat, lng)) return;
+                if (version !== selectionVersion || !this.isCurrentLocation(lat, lng)) return;
                 if (!place || place.error || !place.display_name) throw new Error('No address found');
                 this.populateFormFieldsFromNominatim(place);
             })
             .catch(() => {
-                if (this.isCurrentLocation(lat, lng)) {
+                if (version === selectionVersion && this.isCurrentLocation(lat, lng)) {
                     this.locationError = 'The pin is saved, but its address could not be found. Try another point or enter the address manually.';
                 }
             })
             .finally(() => {
-                if (this.isCurrentLocation(lat, lng)) this.isResolvingLocation = false;
+                if (version === selectionVersion && this.isCurrentLocation(lat, lng)) this.isResolvingLocation = false;
             });
         },
 
@@ -400,40 +403,72 @@ function googleMapPicker(config) {
         },
 
         searchLocation() {
-            const query = this.searchQuery || this.locationField('address')?.value;
-            if (!query || query.trim() === '') return;
+            const query = (this.searchQuery || this.locationField('address')?.value || '').trim();
+            if (!query) return;
+            const version = ++selectionVersion;
+            this.isResolvingLocation = true;
+            this.isLocating = false;
+            this.locationError = '';
 
             if (sdk.geocoder && !this.usingFallback) {
-                sdk.geocoder.geocode({ address: query }, (results, status) => {
-                    if (status === 'OK' && results[0] && results[0].geometry) {
-                        const loc = results[0].geometry.location;
-                        const sLat = loc.lat();
-                        const sLng = loc.lng();
-                        this.setCoordinates(sLat, sLng);
-                        sdk.map.setCenter({ lat: sLat, lng: sLng });
-                        sdk.map.setZoom(16);
-                        this.placeGoogleMarker(sLat, sLng, true);
-                        this.populateFormFieldsFromGooglePlace(results[0], false);
-                    }
-                });
-            } else if (this.usingFallback) {
-                // Nominatim fallback search
-                fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&q=${encodeURIComponent(query)}&limit=1`, {
-                    headers: { 'Accept': 'application/json' }
-                })
-                .then(res => res.json())
-                .then(data => {
-                    if (data && data[0]) {
-                        const fLat = parseFloat(data[0].lat);
-                        const fLng = parseFloat(data[0].lon);
-                        this.setCoordinates(fLat, fLng);
-                        sdk.leafletMap.setView([fLat, fLng], 15);
-                        this.placeLeafletMarker(fLat, fLng);
-                        this.populateFormFieldsFromNominatim(data[0]);
-                    }
-                })
-                .catch(() => {});
+                try {
+                    sdk.geocoder.geocode({ address: query }, (results, status) => {
+                        if (version !== selectionVersion) return;
+                        if (status === 'OK' && results?.[0]?.geometry?.location) {
+                            const loc = results[0].geometry.location;
+                            const lat = loc.lat();
+                            const lng = loc.lng();
+                            this.setCoordinates(lat, lng);
+                            sdk.map.setCenter({ lat, lng });
+                            sdk.map.setZoom(16);
+                            this.placeGoogleMarker(lat, lng, true);
+                            this.populateFormFieldsFromGooglePlace(results[0]);
+                        } else {
+                            this.searchLocationFallback(query, version);
+                        }
+                    });
+                } catch (error) {
+                    return this.searchLocationFallback(query, version);
+                }
+            } else {
+                return this.searchLocationFallback(query, version);
             }
+        },
+
+        searchLocationFallback(query, version) {
+            return fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&q=${encodeURIComponent(query)}&limit=1`, {
+                headers: { 'Accept': 'application/json' },
+                signal: AbortSignal.timeout(10000)
+            })
+            .then(res => {
+                if (!res.ok) throw new Error('Location search failed');
+                return res.json();
+            })
+            .then(data => {
+                if (version !== selectionVersion) return;
+                const place = data?.[0];
+                const lat = parseFloat(place?.lat);
+                const lng = parseFloat(place?.lon);
+                if (!Number.isFinite(lat) || !Number.isFinite(lng)) throw new Error('No location found');
+                this.setCoordinates(lat, lng);
+                if (this.usingFallback && sdk.leafletMap) {
+                    sdk.leafletMap.setView([lat, lng], 15);
+                    this.placeLeafletMarker(lat, lng);
+                } else if (sdk.map) {
+                    sdk.map.setCenter({ lat, lng });
+                    sdk.map.setZoom(16);
+                    this.placeGoogleMarker(lat, lng, true);
+                }
+                this.populateFormFieldsFromNominatim(place);
+            })
+            .catch(() => {
+                if (version === selectionVersion) {
+                    this.locationError = 'Location could not be found. Try another search or select a point on the map.';
+                }
+            })
+            .finally(() => {
+                if (version === selectionVersion) this.isResolvingLocation = false;
+            });
         },
 
         populateFormFieldsFromNominatim(place) {
@@ -449,13 +484,17 @@ function googleMapPicker(config) {
 
         locateCurrentPosition() {
             if (!navigator.geolocation) {
-                alert('Geolocation is not supported by your browser.');
+                this.locationError = 'Geolocation is not supported by your browser. Select a point on the map instead.';
                 return;
             }
 
+            const version = ++selectionVersion;
+            this.locationError = '';
+            this.isResolvingLocation = false;
             this.isLocating = true;
             navigator.geolocation.getCurrentPosition(
                 (position) => {
+                    if (version !== selectionVersion) return;
                     this.isLocating = false;
                     const cLat = position.coords.latitude;
                     const cLng = position.coords.longitude;
@@ -473,14 +512,19 @@ function googleMapPicker(config) {
                     }
                 },
                 (err) => {
+                    if (version !== selectionVersion) return;
                     this.isLocating = false;
-                    console.warn('Geolocation error:', err.message);
+                    this.locationError = err.code === 1
+                        ? 'Location permission was denied. Allow location access or select a point on the map.'
+                        : 'Your current location could not be found. Search for an address or select a point on the map.';
                 },
                 { timeout: 10000, enableHighAccuracy: true }
             );
         },
 
         setCoordinates(lat, lng) {
+            selectionVersion++;
+            this.isLocating = false;
             this.locationError = '';
             this.isResolvingLocation = false;
             this.coords.lat = parseFloat(lat);
@@ -488,6 +532,8 @@ function googleMapPicker(config) {
         },
 
         clearPin() {
+            selectionVersion++;
+            this.isLocating = false;
             this.locationError = '';
             this.isResolvingLocation = false;
             this.coords.lat = null;

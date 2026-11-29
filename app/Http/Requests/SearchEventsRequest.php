@@ -37,6 +37,7 @@ class SearchEventsRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'submitted' => ['nullable', 'in:1'],
             'q' => ['nullable', 'string', 'max:255'],
             'place' => ['nullable', 'string', 'max:255'],
             'category_id' => ['nullable', 'integer', 'exists:categories,id'],
