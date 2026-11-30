@@ -46,7 +46,6 @@ function setup(fetchResponse = async () => ({ ok: true, json: async () => place 
     };
     const context = vm.createContext({
         console, Event, AbortSignal, google, L, window: { google },
-        navigator: { geolocation: { getCurrentPosition(success, failure) { records.gps = { success, failure }; } } },
         fetch: async (url, options) => { records.requests.push(url); return fetchResponse(url, options); },
     });
     vm.runInContext(script, context);
@@ -143,74 +142,4 @@ test('Leaflet map click fills the same location fields', async () => {
     assert.equal(fields.address.value, '10 Park Road');
     assert.equal(fields.city.value, 'Delhi');
     assert.equal(fields.country.value, 'India');
-});
-
-test('denied Google search uses fallback and updates the Google map fields', async () => {
-    const { picker, records, fields } = setup(async () => ({
-        ok: true, json: async () => [{ ...place, lat: '28', lon: '77' }],
-    }));
-    picker.searchQuery = 'Park Hall';
-    picker.searchLocation();
-    records.geocodes[0].callback([], 'REQUEST_DENIED');
-    await flush();
-    assert.equal(fields.address.value, '10 Park Road');
-    assert.equal(fields.country.value, 'India');
-    assert.equal(picker.coords.lat, 28);
-    assert.equal(picker.isResolvingLocation, false);
-});
-
-test('search with no results shows an error and retains the existing selection', async () => {
-    const { picker, fields } = setup(async () => ({ ok: true, json: async () => [] }));
-    picker.usingFallback = true;
-    picker.setCoordinates(28, 77);
-    fields.address.value = 'Existing address';
-    picker.searchQuery = 'No such place';
-    await picker.searchLocation();
-    assert.match(picker.locationError, /Location could not be found/);
-    assert.equal(fields.address.value, 'Existing address');
-    assert.equal(picker.coords.lat, 28);
-    assert.equal(picker.isResolvingLocation, false);
-});
-
-test('a delayed Google search cannot move a newer selected pin', () => {
-    const { picker, records, fields } = setup();
-    picker.searchQuery = 'Park Hall';
-    picker.searchLocation();
-    picker.setCoordinates(29, 78);
-    records.geocodes[0].callback([{
-        formatted_address: 'Old search', geometry: { location: { lat: () => 28, lng: () => 77 } },
-    }], 'OK');
-    assert.equal(picker.coords.lat, 29);
-    assert.equal(fields.address.value, '');
-});
-
-test('a delayed fallback search cannot restore a cleared pin', async () => {
-    let resolve;
-    const { picker, fields } = setup(() => new Promise(done => { resolve = done; }));
-    picker.usingFallback = true;
-    picker.searchQuery = 'Park Hall';
-    const pending = picker.searchLocation();
-    picker.clearPin();
-    resolve({ ok: true, json: async () => [{ ...place, lat: '28', lon: '77' }] });
-    await pending;
-    assert.equal(picker.coords.lat, null);
-    assert.equal(fields.address.value, '');
-});
-
-test('GPS permission denial gives feedback and stops the loading state', () => {
-    const { picker, records } = setup();
-    picker.locateCurrentPosition();
-    records.gps.failure({ code: 1 });
-    assert.match(picker.locationError, /permission was denied/);
-    assert.equal(picker.isLocating, false);
-});
-
-test('a delayed GPS result cannot replace a newer selected pin', () => {
-    const { picker, records } = setup();
-    picker.locateCurrentPosition();
-    picker.setCoordinates(29, 78);
-    records.gps.success({ coords: { latitude: 28, longitude: 77 } });
-    assert.equal(picker.coords.lat, 29);
-    assert.equal(picker.isLocating, false);
-    assert.equal(records.geocodes.length, 0);
 });

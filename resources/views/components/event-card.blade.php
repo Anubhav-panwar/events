@@ -1,5 +1,4 @@
-@props(['event', 'returnTo' => null])
-@php $eventUrl = route('events.show', array_filter(['slug' => $event->slug, 'return_to' => $returnTo], fn ($value) => $value !== null)); @endphp
+@props(['event'])
 @php
     $image = $event->media->where('type', 'image')->first();
     $imageCount = $event->media->where('type', 'image')->count();
@@ -35,7 +34,7 @@
 
 <div class="group">
     <div class="relative card card-hover">
-        <a @if($returnTo !== null) data-search-event-link @endif href="{{ $eventUrl }}" class="block">
+        <a href="{{ route('events.show', $event->slug) }}" class="block">
             <div class="relative overflow-hidden h-48 bg-slate-100">
                 <img src="{{ $imgUrl }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" alt="{{ $event->title }}" loading="lazy">
                 <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
@@ -113,7 +112,7 @@
                 </div>
             @endif
 
-            <a @if($returnTo !== null) data-search-event-link @endif href="{{ $eventUrl }}" class="font-semibold text-lg text-slate-900 mb-2 line-clamp-2 group-hover:text-emerald-700 transition-colors block">
+            <a href="{{ route('events.show', $event->slug) }}" class="font-semibold text-lg text-slate-900 mb-2 line-clamp-2 group-hover:text-emerald-700 transition-colors block">
                 {{ __($event->title) }}
             </a>
 
@@ -139,7 +138,7 @@
                         {{ __('Booking: Not Yet Available') }}
                     </span>
                 @endif
-                <a @if($returnTo !== null) data-search-event-link @endif href="{{ $eventUrl }}" class="text-emerald-700 font-semibold text-sm">{{ __('View Details') }} &rarr;</a>
+                <a href="{{ route('events.show', $event->slug) }}" class="text-emerald-700 font-semibold text-sm">{{ __('View Details') }} &rarr;</a>
             </div>
         </div>
     </div>

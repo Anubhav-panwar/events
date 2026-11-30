@@ -19,8 +19,8 @@ class SearchController extends Controller
         $resolvedPlace = null;
 
         if (
-            !isset($validated['lat']) &&
-            !isset($validated['lng']) &&
+            empty($validated['lat']) &&
+            empty($validated['lng']) &&
             !empty($validated['place'])
         ) {
             $resolvedPlace = $this->geocodingService->geocode($validated['place']);
@@ -112,7 +112,7 @@ class SearchController extends Controller
                 ->selectRaw("$haversine AS distance", [$lat, $lng, $lat])
                 ->whereNotNull('latitude')
                 ->whereNotNull('longitude')
-                ->whereRaw("$haversine <= ?", [$lat, $lng, $lat, $radius]);
+                ->having('distance', '<=', $radius);
             $hasDistanceSort = true;
         }
 

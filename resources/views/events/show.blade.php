@@ -63,10 +63,6 @@
         $hasOrdersBuyRoute = \Illuminate\Support\Facades\Route::has('orders.buy');
     @endphp
 
-    <div class="app-content py-4">
-        <a href="{{ $backToResultsUrl }}" class="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:text-emerald-900">&larr; {{ $backToResultsUrl === route('search') ? __('Explore Events') : __('Back to Results') }}</a>
-    </div>
-
     {{-- Interactive Hero & Media Showcase --}}
     <div x-data="{
         activeIdx: 0,
@@ -265,308 +261,9 @@
                         <p class="text-slate-700 leading-relaxed">{{ __($event->description) }}</p>
                     </div>
 
-                </div>
-
-                {{-- Sidebar --}}
-                <div class="space-y-5">
-                    {{-- Organiser Card --}}
-                    <div class="surface p-5">
-                        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">{{ __('Organiser') }}</p>
-                        <div class="flex items-center gap-3">
-                            <div class="w-12 h-12 bg-gradient-to-br from-emerald-400 to-teal-500 rounded-xl flex items-center justify-center text-white font-bold text-lg shrink-0">
-                                {{ strtoupper(substr($event->vendorProfile?->business_name ?? 'V', 0, 1)) }}
-                            </div>
-                            <div>
-                                @if($event->vendorProfile && filled($event->vendorProfile->slug))
-                                    <a href="{{ route('vendors.show', $event->vendorProfile->slug) }}" class="font-semibold text-emerald-700 hover:text-emerald-800 hover:underline">
-                                        {{ $event->vendorProfile->business_name }}
-                                    </a>
-                                @else
-                                    <span class="font-semibold text-slate-800">{{ $event->vendorProfile?->business_name ?? __('Event Host') }}</span>
-                                @endif
-                                <p class="text-xs text-slate-500 mt-0.5">{{ $event->vendorProfile?->city }}{{ $event->vendorProfile?->country ? ', '.$event->vendorProfile->country : '' }}</p>
-                                @if($event->vendorProfile && $event->vendorProfile->reviews_count > 0)
-                                    <p class="text-xs font-semibold text-amber-700 mt-1">{{ number_format($event->vendorProfile->reviews_avg_rating, 1) }} ? ({{ $event->vendorProfile->reviews_count }} {{ $event->vendorProfile->reviews_count === 1 ? __('review') : __('reviews') }})</p>
-                                @else
-                                    <p class="text-xs text-slate-500 mt-1">{{ __('No reviews yet') }}</p>
-                                @endif
-                            </div>
-                        </div>
-                        @if($event->vendorProfile && filled($event->vendorProfile->slug))
-                            <a href="{{ route('vendors.show', $event->vendorProfile->slug) }}" class="mt-4 block text-center text-sm text-emerald-700 hover:underline">{{ __('View Vendor Profile') }} &rarr;</a>
-                        @endif
-                    </div>
-
-                    {{-- Tickets Card --}}
-                    <div class="surface p-5">
-                        <h3 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-                            <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/></svg>
-                            {{ __('Tickets') }}
-                        </h3>
-
-                        @if(!$isBookingEligible)
-                            {{-- Booking Not Yet Available State --}}
-                            <div class="space-y-4">
-                                <div class="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 text-xs font-bold flex items-center gap-2">
-                                    <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-                                    <span>{{ __('Booking: Not Yet Available') }}</span>
-                                </div>
-
-                                <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 space-y-2 text-xs">
-                                    <div class="flex justify-between items-center text-slate-600">
-                                        @if(!$isDateConfirmed)
-                                            <span class="font-bold text-slate-900">{{ __('Date: To Be Announced') }}</span>
-                                        @else
-                                            <span class="font-medium">{{ __('Date:') }}</span>
-                                            <span class="font-bold text-slate-900">{{ $event->event_date?->translatedFormat('M j, Y') ?? $event->event_date?->format('M j, Y') }}</span>
-                                        @endif
-                                    </div>
-                                    <div class="flex justify-between items-center text-slate-600">
-                                        @if(empty($event->event_type) || ($event->event_type === 'paid' && (float)($event->base_price ?? 0) <= 0 && $event->ticketTypes->isEmpty()))
-                                            <span class="font-bold text-slate-900">{{ __('Ticket Price: To Be Announced') }}</span>
-                                        @else
-                                            <span class="font-medium">{{ __('Ticket Price:') }}</span>
-                                            <span class="font-bold text-slate-900">
-                                                {{ $event->event_type === 'free' ? __('Free') : '$'.number_format((float) $event->base_price, 2) }}
-                                            </span>
-                                        @endif
-                                    </div>
-                                </div>
-
-                                {{-- Prominent Notify Me Card --}}
-                                <div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 space-y-3">
-                                    <div class="flex items-start gap-2.5">
-                                        <span class="text-xl">🔔</span>
-                                        <div>
-                                            <h4 class="text-xs font-bold text-slate-900">{{ __('Notify Me When Announced') }}</h4>
-                                            <p class="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
-                                                {{ __('We will email you automatically when confirmed dates and tickets are announced by the organizer.') }}
-                                            </p>
-                                        </div>
-                                    </div>
-
-                                    @auth
-                                        @if($reminder && $reminder->status === 'active')
-                                            <div class="p-3 rounded-lg bg-emerald-100 border border-emerald-300 text-emerald-950 text-xs space-y-2">
-                                                <div class="flex items-center justify-between">
-                                                    <span class="font-bold flex items-center gap-1.5 text-emerald-800">
-                                                        <svg class="w-4 h-4 text-emerald-700" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
-                                                        {{ __('Reminder Enabled') }}
-                                                    </span>
-                                                    <span class="px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900 text-[10px] font-bold">
-                                                        {{ __('Notifications On') }}
-                                                    </span>
-                                                </div>
-                                                <p class="text-[11px] text-emerald-800">
-                                                    {{ __('We will email :email as soon as details are finalized.', ['email' => auth()->user()->email]) }}
-                                                </p>
-                                                <form method="POST" action="{{ route('events.reminders.destroy', $event->slug) }}" class="pt-1 border-t border-emerald-200">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" class="text-xs font-semibold text-rose-700 hover:text-rose-900 hover:underline">
-                                                        &times; {{ __('Cancel Reminder') }}
-                                                    </button>
-                                                </form>
-                                            </div>
-                                        @else
-                                            <form method="POST" action="{{ route('events.reminders.store', $event->slug) }}">
-                                                @csrf
-                                                <input type="hidden" name="channel" value="email">
-                                                <button type="submit" class="btn-emerald w-full py-2.5 shadow font-bold flex items-center justify-center gap-2 rounded-xl text-xs">
-                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
-                                                    <span>{{ __('Notify Me') }}</span>
-                                                </button>
-                                            </form>
-                                        @endif
-                                    @else
-                                        <a href="{{ route('login') }}" class="btn-primary w-full text-center block py-2.5 rounded-xl font-bold text-xs">
-                                            <span class="flex items-center justify-center gap-1.5">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
-                                                <span>{{ __('Sign In to Set "Notify Me"') }}</span>
-                                            </span>
-                                        </a>
-                                    @endauth
-                                </div>
-                            </div>
-                        @else
-                            {{-- Booking Open State --}}
-                            {{-- Availability badge --}}
-                            @if($event->ticketTypes->count())
-                                <div class="mb-4">
-                                    @if($remainingTotal <= 0)
-                                        <div class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-red-100 text-red-700 text-sm font-bold border border-red-200 rounded">
-                                            {{ __('Event Full') }}
-                                        </div>
-                                    @elseif($remainingTotal <= 10)
-                                        <div class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-100 text-amber-900 text-sm font-bold border border-amber-200 rounded">
-                                            {{ __('Only :count seats left!', ['count' => $remainingTotal]) }}
-                                        </div>
-                                    @else
-                                        <div class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 text-emerald-800 text-sm font-bold border border-emerald-200 rounded">
-                                            {{ __(':count seats available', ['count' => $remainingTotal]) }}
-                                        </div>
-                                    @endif
-                                </div>
-                            @endif
-
-                            {{-- Available Ticket Categories & Pricing Tier Selection --}}
-                            @if($event->ticketTypes->count())
-                                <div class="mb-4 space-y-2.5">
-                                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700">
-                                        {{ __('Available Ticket Categories') }}
-                                    </label>
-                                    <div class="space-y-2">
-                                        @foreach($event->ticketTypes as $t)
-                                            @php
-                                                $meta = $t->tierMeta();
-                                                $available = $t->isAvailable();
-                                                $rem = $t->remainingQuantity();
-                                            @endphp
-                                            <div class="p-3.5 rounded-2xl border transition-all {{ $available ? 'border-slate-200 bg-white hover:border-slate-300 shadow-xs' : 'border-slate-100 bg-slate-50/70 opacity-70' }}">
-                                                <div class="flex items-start justify-between gap-3">
-                                                    <div class="flex items-start gap-2.5 min-w-0">
-                                                        <span class="text-base shrink-0 mt-0.5">{{ $meta['icon'] }}</span>
-                                                        <div class="min-w-0">
-                                                            <div class="flex flex-wrap items-center gap-1.5">
-                                                                <p class="text-xs font-bold text-slate-900 truncate">{{ __($t->name) }}</p>
-                                                                <span class="px-2 py-0.2 rounded-full text-[10px] font-bold border {{ $meta['bg_badge'] }}">
-                                                                    {{ $meta['label'] }}
-                                                                </span>
-                                                            </div>
-                                                            @if($t->description)
-                                                                <p class="text-[11px] text-slate-500 mt-0.5 line-clamp-1">{{ __($t->description) }}</p>
-                                                            @endif
-                                                            <p class="text-[10px] mt-1 {{ $rem > 0 ? 'text-slate-400' : 'text-rose-600 font-bold' }}">
-                                                                @if($rem > 0)
-                                                                    {{ $rem }} {{ __('tickets remaining') }}
-                                                                @else
-                                                                    {{ __('Sold Out') }}
-                                                                @endif
-                                                            </p>
-                                                        </div>
-                                                    </div>
-                                                    <div class="text-right shrink-0">
-                                                        <span class="text-sm font-extrabold {{ (float)$t->price <= 0 ? 'text-emerald-700' : 'text-slate-950' }}">
-                                                            {{ (float)$t->price <= 0 ? __('FREE') : '$'.number_format((float)$t->price, 2).' '.($t->currency ?: 'USD') }}
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        @endforeach
-                                    </div>
-                                </div>
-                            @elseif($event->event_type === 'free')
-                                <div class="mb-4 p-3.5 rounded-2xl border border-emerald-200 bg-emerald-50 text-sm text-emerald-800 font-bold text-center flex items-center justify-center gap-2">
-                                    <span>🎟️</span>
-                                    <span>{{ __('Free General Admission') }}</span>
-                                </div>
-                            @endif
-
-                            @auth
-                                <form method="POST" action="{{ $hasOrdersBuyRoute ? route('orders.buy', $event->slug) : url('/e/'.$event->slug.'/buy') }}"
-                                      class="space-y-4"
-                                      x-data="{
-                                          selectedTypeId: '{{ $event->ticketTypes->firstWhere('is_active', true)?->id ?? $event->ticketTypes->first()?->id }}',
-                                          quantity: 1,
-                                          prices: {
-                                              @foreach($event->ticketTypes as $t)
-                                                  '{{ $t->id }}': {{ (float)$t->price }},
-                                              @endforeach
-                                          },
-                                          currencies: {
-                                              @foreach($event->ticketTypes as $t)
-                                                  '{{ $t->id }}': '{{ $t->currency ?: 'USD' }}',
-                                              @endforeach
-                                          },
-                                          getUnit() {
-                                              return this.prices[this.selectedTypeId] ?? 0;
-                                          },
-                                          getTotal() {
-                                              return (this.getUnit() * this.quantity).toFixed(2);
-                                          },
-                                          getCurr() {
-                                              return this.currencies[this.selectedTypeId] || 'USD';
-                                          }
-                                      }">
-                                    @csrf
-
-                                    @if($event->ticketTypes->count())
-                                        <div>
-                                            <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ __('Select Ticket Category') }}</label>
-                                            <select name="ticket_type_id" x-model="selectedTypeId" class="input-field text-xs font-semibold rounded-xl bg-white">
-                                                @foreach($event->ticketTypes as $t)
-                                                    @php
-                                                        $meta = $t->tierMeta();
-                                                        $isAvail = $t->isAvailable();
-                                                    @endphp
-                                                    <option value="{{ $t->id }}" @selected(!$isAvail ? false : null)>
-                                                        {{ $meta['icon'] }} {{ __($t->name) }} — {{ (float)$t->price <= 0 ? __('FREE') : '$'.number_format((float)$t->price, 2).' '.($t->currency ?: 'USD') }} ({{ max($t->quantity - $t->sold, 0) }} {{ __('left') }}) @if(!$isAvail) [{{ __('Unavailable') }}] @endif
-                                                    </option>
-                                                @endforeach
-                                            </select>
-                                        </div>
-                                    @endif
-
-                                    <div>
-                                        <div class="flex items-center justify-between mb-1.5">
-                                            <label class="text-xs font-bold text-slate-700">{{ __('Ticket Quantity') }}</label>
-                                            <span class="text-[11px] text-slate-400 font-medium">{{ __('Max 20 per order') }}</span>
-                                        </div>
-                                        <div class="flex items-center gap-3">
-                                            <button type="button" @click="if(quantity > 1) quantity--" class="w-9 h-9 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-700 hover:bg-slate-100 flex items-center justify-center text-sm">-</button>
-                                            <input type="number" min="1" max="20" name="quantity" x-model.number="quantity" class="input-field text-center font-bold text-sm w-20 py-1.5 rounded-xl" required>
-                                            <button type="button" @click="if(quantity < 20) quantity++" class="w-9 h-9 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-700 hover:bg-slate-100 flex items-center justify-center text-sm">+</button>
-                                        </div>
-                                    </div>
-
-                                    {{-- Live Price Breakdown Box --}}
-                                    @if($event->ticketTypes->count())
-                                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs flex items-center justify-between">
-                                            <span class="text-slate-500 font-medium">{{ __('Total Estimated Price:') }}</span>
-                                            <span class="font-black text-slate-900 text-sm">
-                                                $<span x-text="getTotal()"></span> <span x-text="getCurr()" class="text-xs font-bold text-slate-500"></span>
-                                            </span>
-                                        </div>
-                                    @endif
-
-                                    @error('buy')<p class="text-red-600 text-xs">{{ $message }}</p>@enderror
-                                    @error('ticket_type_id')<p class="text-red-600 text-xs">{{ $message }}</p>@enderror
-                                    @error('quantity')<p class="text-red-600 text-xs">{{ $message }}</p>@enderror
-
-                                    <button class="btn-emerald w-full py-3 shadow-md shadow-emerald-950/20 font-bold flex items-center justify-center gap-2 rounded-xl"
-                                        @if($event->ticketTypes->count() && $remainingTotal <= 0) disabled @endif>
-                                        @if($event->event_type === 'free')
-                                            <span>{{ __('Register Free') }}</span>
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
-                                        @else
-                                            <svg class="w-4 h-4 text-emerald-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-                                            <span>{{ __('Checkout with Stripe') }}</span>
-                                        @endif
-                                    </button>
-
-                                    <div class="pt-3 border-t border-slate-100 flex items-center justify-center gap-4 text-[11px] text-slate-500 font-medium">
-                                        <span class="flex items-center gap-1">
-                                            <svg class="w-3.5 h-3.5 text-emerald-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
-                                            {{ __('Unique Code & QR') }}
-                                        </span>
-                                        <span class="flex items-center gap-1">
-                                            <svg class="w-3.5 h-3.5 text-emerald-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"/></svg>
-                                            {{ __('Stripe Protected') }}
-                                        </span>
-                                    </div>
-                                </form>
-                            @else
-                                <a href="{{ route('login') }}" class="btn-primary w-full text-center block py-3 rounded-xl font-bold">{{ __('Login to Book Tickets') }}</a>
-                            @endauth
-                        @endif
-                    </div>
-                </div>
-            </div>
-
-            <div class="space-y-6 mt-6">
                     {{-- Media Gallery --}}
                     @if($event->media->count() > 0)
-                        <div class="surface p-6" x-data="{ showAllMedia: false }">
+                        <div class="surface p-6">
                             <div class="flex items-center justify-between mb-4">
                                 <div>
                                     <h2 class="text-xl font-bold text-slate-900">{{ __('Photos & Videos') }}</h2>
@@ -576,7 +273,6 @@
                             </div>
                             <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                                 @foreach($event->media as $m)
-                                    <div @if($loop->index >= 8) x-show="showAllMedia" style="display: none;" @endif>
                                     @if($m->type === 'video')
                                         <div class="rounded-xl border border-slate-200 overflow-hidden bg-black aspect-square flex items-center justify-center">
                                             <video class="w-full h-full object-cover" src="{{ $m->url }}" preload="metadata" playsinline controls></video>
@@ -585,26 +281,22 @@
                                         @php
                                             $photoIndex = $images->search(fn($img) => $img->id === $m->id);
                                         @endphp
-                                        <button type="button" aria-label="{{ __('View photo') }} {{ $loop->iteration }}" class="media-tile w-full aspect-square rounded-xl overflow-hidden border border-slate-200 cursor-pointer group relative shadow-sm hover:shadow-md" onclick="window.openLightboxIndex({{ $photoIndex !== false ? $photoIndex : 0 }})">
+                                        <div class="media-tile aspect-square rounded-xl overflow-hidden border border-slate-200 cursor-pointer group relative shadow-sm hover:shadow-md" onclick="window.openLightboxIndex({{ $photoIndex !== false ? $photoIndex : 0 }})">
                                             <img src="{{ $m->url }}" alt="{{ $m->original_name ?? $event->title }}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
                                             <div class="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
                                                 <svg class="w-7 h-7 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"/></svg>
                                             </div>
-                                        </button>
+                                        </div>
                                     @endif
-                                    </div>
                                 @endforeach
                             </div>
-                            @if($event->media->count() > 8)
-                                <button type="button" class="btn-secondary mt-4" @click="showAllMedia = !showAllMedia" :aria-expanded="showAllMedia.toString()" x-text="showAllMedia ? {{ Js::from(__('Show Less')) }} : {{ Js::from(__('View All Media')) }}">{{ __('View All Media') }}</button>
-                            @endif
                         </div>
                     @endif
 
                     {{-- Google Maps Location Display --}}
-                    @if(($event->latitude !== null && $event->longitude !== null) || $event->address || $event->city)
+                    @if(($event->latitude && $event->longitude) || $event->address || $event->city)
                         @php
-                            $mapQuery = ($event->latitude !== null && $event->longitude !== null)
+                            $mapQuery = ($event->latitude && $event->longitude)
                                 ? "{$event->latitude},{$event->longitude}"
                                 : urlencode(trim(($event->address ?? '') . ' ' . ($event->city ?? '') . ' ' . ($event->country ?? '')));
                             $directionsUrl = "https://www.google.com/maps/dir/?api=1&destination={$mapQuery}";
@@ -729,7 +421,7 @@
                                         style="display: none;"
                                         class="text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-3 py-1 rounded-lg border border-emerald-200 transition-colors flex items-center gap-1.5 cursor-pointer">
                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
-                                    <span>{{ __('Share via device') }}</span>
+                                    <span>{{ __('Device Share') }}</span>
                                 </button>
                             </div>
 
@@ -749,7 +441,7 @@
                                     $copyShareUrl = $hasShareRoute ? route('events.share', ['slug' => $event->slug, 'channel' => 'copy']) : url('/e/'.$event->slug.'/share/copy');
                                 @endphp
                                 <button id="copyShareBtn" data-url="{{ $copyShareUrl }}" data-direct-url="{{ route('events.show', $event->slug) }}"
-                                    class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-white text-xs font-bold bg-emerald-700 hover:bg-emerald-800 transition-all border border-emerald-700 cursor-pointer">
+                                    class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-slate-700 text-xs font-semibold bg-slate-100 hover:bg-slate-200 transition-all border border-slate-200 cursor-pointer">
                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
                                     <span class="copy-text">{{ __('Copy Link') }}</span>
                                 </button>
@@ -1070,6 +762,297 @@
                             @endif
                         </div>
                     </div>
+                </div>
+
+                {{-- Sidebar --}}
+                <div class="space-y-5">
+                    {{-- Organiser Card --}}
+                    <div class="surface p-5">
+                        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">{{ __('Organiser') }}</p>
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 bg-gradient-to-br from-emerald-400 to-teal-500 rounded-xl flex items-center justify-center text-white font-bold text-lg shrink-0">
+                                {{ strtoupper(substr($event->vendorProfile?->business_name ?? 'V', 0, 1)) }}
+                            </div>
+                            <div>
+                                @if($event->vendorProfile && filled($event->vendorProfile->slug))
+                                    <a href="{{ route('vendors.show', $event->vendorProfile->slug) }}" class="font-semibold text-emerald-700 hover:text-emerald-800 hover:underline">
+                                        {{ $event->vendorProfile->business_name }}
+                                    </a>
+                                @else
+                                    <span class="font-semibold text-slate-800">{{ $event->vendorProfile?->business_name ?? __('Event Host') }}</span>
+                                @endif
+                                <p class="text-xs text-slate-500 mt-0.5">{{ $event->vendorProfile?->city }}{{ $event->vendorProfile?->country ? ', '.$event->vendorProfile->country : '' }}</p>
+                            </div>
+                        </div>
+                        @if($event->vendorProfile && filled($event->vendorProfile->slug))
+                            <a href="{{ route('vendors.show', $event->vendorProfile->slug) }}" class="mt-4 block text-center text-sm text-emerald-700 hover:underline">{{ __('View Vendor Profile') }} &rarr;</a>
+                        @endif
+                    </div>
+
+                    {{-- Tickets Card --}}
+                    <div class="surface p-5">
+                        <h3 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+                            <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/></svg>
+                            {{ __('Tickets') }}
+                        </h3>
+
+                        @if(!$isBookingEligible)
+                            {{-- Booking Not Yet Available State --}}
+                            <div class="space-y-4">
+                                <div class="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 text-xs font-bold flex items-center gap-2">
+                                    <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                                    <span>{{ __('Booking: Not Yet Available') }}</span>
+                                </div>
+
+                                <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 space-y-2 text-xs">
+                                    <div class="flex justify-between items-center text-slate-600">
+                                        @if(!$isDateConfirmed)
+                                            <span class="font-bold text-slate-900">{{ __('Date: To Be Announced') }}</span>
+                                        @else
+                                            <span class="font-medium">{{ __('Date:') }}</span>
+                                            <span class="font-bold text-slate-900">{{ $event->event_date?->translatedFormat('M j, Y') ?? $event->event_date?->format('M j, Y') }}</span>
+                                        @endif
+                                    </div>
+                                    <div class="flex justify-between items-center text-slate-600">
+                                        @if(empty($event->event_type) || ($event->event_type === 'paid' && (float)($event->base_price ?? 0) <= 0 && $event->ticketTypes->isEmpty()))
+                                            <span class="font-bold text-slate-900">{{ __('Ticket Price: To Be Announced') }}</span>
+                                        @else
+                                            <span class="font-medium">{{ __('Ticket Price:') }}</span>
+                                            <span class="font-bold text-slate-900">
+                                                {{ $event->event_type === 'free' ? __('Free') : '$'.number_format((float) $event->base_price, 2) }}
+                                            </span>
+                                        @endif
+                                    </div>
+                                </div>
+
+                                {{-- Prominent Notify Me Card --}}
+                                <div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 space-y-3">
+                                    <div class="flex items-start gap-2.5">
+                                        <span class="text-xl">🔔</span>
+                                        <div>
+                                            <h4 class="text-xs font-bold text-slate-900">{{ __('Notify Me When Announced') }}</h4>
+                                            <p class="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
+                                                {{ __('We will email you automatically when confirmed dates and tickets are announced by the organizer.') }}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    @auth
+                                        @if($reminder && $reminder->status === 'active')
+                                            <div class="p-3 rounded-lg bg-emerald-100 border border-emerald-300 text-emerald-950 text-xs space-y-2">
+                                                <div class="flex items-center justify-between">
+                                                    <span class="font-bold flex items-center gap-1.5 text-emerald-800">
+                                                        <svg class="w-4 h-4 text-emerald-700" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                                                        {{ __('Reminder Enabled') }}
+                                                    </span>
+                                                    <span class="px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900 text-[10px] font-bold">
+                                                        {{ __('Notifications On') }}
+                                                    </span>
+                                                </div>
+                                                <p class="text-[11px] text-emerald-800">
+                                                    {{ __('We will email :email as soon as details are finalized.', ['email' => auth()->user()->email]) }}
+                                                </p>
+                                                <form method="POST" action="{{ route('events.reminders.destroy', $event->slug) }}" class="pt-1 border-t border-emerald-200">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="text-xs font-semibold text-rose-700 hover:text-rose-900 hover:underline">
+                                                        &times; {{ __('Cancel Reminder') }}
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        @else
+                                            <form method="POST" action="{{ route('events.reminders.store', $event->slug) }}">
+                                                @csrf
+                                                <input type="hidden" name="channel" value="email">
+                                                <button type="submit" class="btn-emerald w-full py-2.5 shadow font-bold flex items-center justify-center gap-2 rounded-xl text-xs">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+                                                    <span>{{ __('Notify Me') }}</span>
+                                                </button>
+                                            </form>
+                                        @endif
+                                    @else
+                                        <a href="{{ route('login') }}" class="btn-primary w-full text-center block py-2.5 rounded-xl font-bold text-xs">
+                                            <span class="flex items-center justify-center gap-1.5">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+                                                <span>{{ __('Sign In to Set "Notify Me"') }}</span>
+                                            </span>
+                                        </a>
+                                    @endauth
+                                </div>
+                            </div>
+                        @else
+                            {{-- Booking Open State --}}
+                            {{-- Availability badge --}}
+                            @if($event->ticketTypes->count())
+                                <div class="mb-4">
+                                    @if($remainingTotal <= 0)
+                                        <div class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-red-100 text-red-700 text-sm font-bold border border-red-200 rounded">
+                                            {{ __('Event Full') }}
+                                        </div>
+                                    @elseif($remainingTotal <= 10)
+                                        <div class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-100 text-amber-900 text-sm font-bold border border-amber-200 rounded">
+                                            {{ __('Only :count seats left!', ['count' => $remainingTotal]) }}
+                                        </div>
+                                    @else
+                                        <div class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 text-emerald-800 text-sm font-bold border border-emerald-200 rounded">
+                                            {{ __(':count seats available', ['count' => $remainingTotal]) }}
+                                        </div>
+                                    @endif
+                                </div>
+                            @endif
+
+                            {{-- Available Ticket Categories & Pricing Tier Selection --}}
+                            @if($event->ticketTypes->count())
+                                <div class="mb-4 space-y-2.5">
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700">
+                                        {{ __('Available Ticket Categories') }}
+                                    </label>
+                                    <div class="space-y-2">
+                                        @foreach($event->ticketTypes as $t)
+                                            @php
+                                                $meta = $t->tierMeta();
+                                                $available = $t->isAvailable();
+                                                $rem = $t->remainingQuantity();
+                                            @endphp
+                                            <div class="p-3.5 rounded-2xl border transition-all {{ $available ? 'border-slate-200 bg-white hover:border-slate-300 shadow-xs' : 'border-slate-100 bg-slate-50/70 opacity-70' }}">
+                                                <div class="flex items-start justify-between gap-3">
+                                                    <div class="flex items-start gap-2.5 min-w-0">
+                                                        <span class="text-base shrink-0 mt-0.5">{{ $meta['icon'] }}</span>
+                                                        <div class="min-w-0">
+                                                            <div class="flex flex-wrap items-center gap-1.5">
+                                                                <p class="text-xs font-bold text-slate-900 truncate">{{ __($t->name) }}</p>
+                                                                <span class="px-2 py-0.2 rounded-full text-[10px] font-bold border {{ $meta['bg_badge'] }}">
+                                                                    {{ $meta['label'] }}
+                                                                </span>
+                                                            </div>
+                                                            @if($t->description)
+                                                                <p class="text-[11px] text-slate-500 mt-0.5 line-clamp-1">{{ __($t->description) }}</p>
+                                                            @endif
+                                                            <p class="text-[10px] mt-1 {{ $rem > 0 ? 'text-slate-400' : 'text-rose-600 font-bold' }}">
+                                                                @if($rem > 0)
+                                                                    {{ $rem }} {{ __('tickets remaining') }}
+                                                                @else
+                                                                    {{ __('Sold Out') }}
+                                                                @endif
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                    <div class="text-right shrink-0">
+                                                        <span class="text-sm font-extrabold {{ (float)$t->price <= 0 ? 'text-emerald-700' : 'text-slate-950' }}">
+                                                            {{ (float)$t->price <= 0 ? __('FREE') : '$'.number_format((float)$t->price, 2).' '.($t->currency ?: 'USD') }}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @elseif($event->event_type === 'free')
+                                <div class="mb-4 p-3.5 rounded-2xl border border-emerald-200 bg-emerald-50 text-sm text-emerald-800 font-bold text-center flex items-center justify-center gap-2">
+                                    <span>🎟️</span>
+                                    <span>{{ __('Free General Admission') }}</span>
+                                </div>
+                            @endif
+
+                            @auth
+                                <form method="POST" action="{{ $hasOrdersBuyRoute ? route('orders.buy', $event->slug) : url('/e/'.$event->slug.'/buy') }}"
+                                      class="space-y-4"
+                                      x-data="{
+                                          selectedTypeId: '{{ $event->ticketTypes->firstWhere('is_active', true)?->id ?? $event->ticketTypes->first()?->id }}',
+                                          quantity: 1,
+                                          prices: {
+                                              @foreach($event->ticketTypes as $t)
+                                                  '{{ $t->id }}': {{ (float)$t->price }},
+                                              @endforeach
+                                          },
+                                          currencies: {
+                                              @foreach($event->ticketTypes as $t)
+                                                  '{{ $t->id }}': '{{ $t->currency ?: 'USD' }}',
+                                              @endforeach
+                                          },
+                                          getUnit() {
+                                              return this.prices[this.selectedTypeId] ?? 0;
+                                          },
+                                          getTotal() {
+                                              return (this.getUnit() * this.quantity).toFixed(2);
+                                          },
+                                          getCurr() {
+                                              return this.currencies[this.selectedTypeId] || 'USD';
+                                          }
+                                      }">
+                                    @csrf
+
+                                    @if($event->ticketTypes->count())
+                                        <div>
+                                            <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ __('Select Ticket Category') }}</label>
+                                            <select name="ticket_type_id" x-model="selectedTypeId" class="input-field text-xs font-semibold rounded-xl bg-white">
+                                                @foreach($event->ticketTypes as $t)
+                                                    @php
+                                                        $meta = $t->tierMeta();
+                                                        $isAvail = $t->isAvailable();
+                                                    @endphp
+                                                    <option value="{{ $t->id }}" @selected(!$isAvail ? false : null)>
+                                                        {{ $meta['icon'] }} {{ __($t->name) }} — {{ (float)$t->price <= 0 ? __('FREE') : '$'.number_format((float)$t->price, 2).' '.($t->currency ?: 'USD') }} ({{ max($t->quantity - $t->sold, 0) }} {{ __('left') }}) @if(!$isAvail) [{{ __('Unavailable') }}] @endif
+                                                    </option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                    @endif
+
+                                    <div>
+                                        <div class="flex items-center justify-between mb-1.5">
+                                            <label class="text-xs font-bold text-slate-700">{{ __('Ticket Quantity') }}</label>
+                                            <span class="text-[11px] text-slate-400 font-medium">{{ __('Max 20 per order') }}</span>
+                                        </div>
+                                        <div class="flex items-center gap-3">
+                                            <button type="button" @click="if(quantity > 1) quantity--" class="w-9 h-9 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-700 hover:bg-slate-100 flex items-center justify-center text-sm">-</button>
+                                            <input type="number" min="1" max="20" name="quantity" x-model.number="quantity" class="input-field text-center font-bold text-sm w-20 py-1.5 rounded-xl" required>
+                                            <button type="button" @click="if(quantity < 20) quantity++" class="w-9 h-9 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-700 hover:bg-slate-100 flex items-center justify-center text-sm">+</button>
+                                        </div>
+                                    </div>
+
+                                    {{-- Live Price Breakdown Box --}}
+                                    @if($event->ticketTypes->count())
+                                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs flex items-center justify-between">
+                                            <span class="text-slate-500 font-medium">{{ __('Total Estimated Price:') }}</span>
+                                            <span class="font-black text-slate-900 text-sm">
+                                                $<span x-text="getTotal()"></span> <span x-text="getCurr()" class="text-xs font-bold text-slate-500"></span>
+                                            </span>
+                                        </div>
+                                    @endif
+
+                                    @error('buy')<p class="text-red-600 text-xs">{{ $message }}</p>@enderror
+                                    @error('ticket_type_id')<p class="text-red-600 text-xs">{{ $message }}</p>@enderror
+                                    @error('quantity')<p class="text-red-600 text-xs">{{ $message }}</p>@enderror
+
+                                    <button class="btn-emerald w-full py-3 shadow-md shadow-emerald-950/20 font-bold flex items-center justify-center gap-2 rounded-xl"
+                                        @if($event->ticketTypes->count() && $remainingTotal <= 0) disabled @endif>
+                                        @if($event->event_type === 'free')
+                                            <span>{{ __('Register Free') }}</span>
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                                        @else
+                                            <svg class="w-4 h-4 text-emerald-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                                            <span>{{ __('Checkout with Stripe') }}</span>
+                                        @endif
+                                    </button>
+
+                                    <div class="pt-3 border-t border-slate-100 flex items-center justify-center gap-4 text-[11px] text-slate-500 font-medium">
+                                        <span class="flex items-center gap-1">
+                                            <svg class="w-3.5 h-3.5 text-emerald-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                                            {{ __('Unique Code & QR') }}
+                                        </span>
+                                        <span class="flex items-center gap-1">
+                                            <svg class="w-3.5 h-3.5 text-emerald-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"/></svg>
+                                            {{ __('Stripe Protected') }}
+                                        </span>
+                                    </div>
+                                </form>
+                            @else
+                                <a href="{{ route('login') }}" class="btn-primary w-full text-center block py-3 rounded-xl font-bold">{{ __('Login to Book Tickets') }}</a>
+                            @endauth
+                        @endif
+                    </div>
+                </div>
             </div>
         </div>
     </section>
@@ -1257,11 +1240,9 @@
                 tempInput.value = directUrl;
                 document.body.appendChild(tempInput);
                 tempInput.select();
-                let copied = false;
-                try { copied = document.execCommand('copy'); } catch (error) {}
+                document.execCommand('copy');
                 document.body.removeChild(tempInput);
-                copySpan.textContent = copied ? {{ Js::from(__('Copied!')) }} : {{ Js::from(__('Copy failed')) }};
-                if (copied && url) fetch(url, { headers: { 'Accept': 'application/json' } }).catch(() => {});
+                copySpan.textContent = {{ Js::from(__('Copied!')) }};
                 setTimeout(() => {
                     copySpan.textContent = {{ Js::from(__('Copy Link')) }};
                 }, 2500);
