@@ -1,72 +1,86 @@
 <x-app-layout>
+    <x-map-assets />
     @push('styles')
-        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+        <style>
+            .search-result-count { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; overflow-wrap: anywhere; gap: .5rem; padding: .625rem 1.25rem; border: none; border-radius: 2rem; background: linear-gradient(135deg, #059669 0%, #0284c7 100%); box-shadow: 0 4px 15px rgba(5,150,105,.35); color: #fff; }
+            .event-map-title { color: #047857; font-size: .875rem; font-weight: 700; line-height: 1.35; text-transform: none; }
+            .event-map-date { display: block; margin-top: .25rem; color: #475569; font-size: .75rem; line-height: 1.35; text-transform: none; }
+            .search-filter-form { padding: .625rem; border: 1px solid rgba(255,255,255,.22); border-radius: .875rem; background: rgba(255,255,255,.1); }
+            .search-filter-primary, .search-filter-secondary { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+            .search-filter-primary { margin-bottom: .5rem; }
+            .search-filter-primary .search-filter-field { flex: 1 1 9rem; min-width: 0; }
+            .search-filter-primary .search-filter-keyword { flex-grow: 1.45; }
+            .search-filter-primary .input-field { min-height: 2.5rem; padding-top: .5rem; padding-bottom: .5rem; }
+            .search-filter-actions, .search-filter-audience, .search-filter-location { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; }
+            .search-filter-label { color: rgba(255,255,255,.85); font-size: .75rem; font-weight: 700; white-space: nowrap; }
+            .search-filter-secondary { justify-content: space-between; }
+            @media (max-width: 767px) {
+                .search-filter-primary .search-filter-field { flex-basis: calc(50% - .25rem); }
+                .search-filter-primary .search-filter-keyword { flex-basis: 100%; }
+                .search-filter-actions { width: 100%; }
+                .search-filter-actions button { flex: 1; }
+                .search-filter-secondary { gap: .625rem; }
+            }
+        </style>
     @endpush
 
+    @php
+        $hasSearch = request()->query('submitted') === '1' || request()->hasAny(['q', 'place', 'city', 'category_id', 'audience', 'event_type', 'lat', 'lng', 'start_date', 'end_date', 'sort', 'page']);
+        $initialEditing = !$hasSearch || request()->query('edit_filters') === '1' || $errors->any();
+    @endphp
     {{-- Hero Search Bar --}}
-    <div x-data="{ editing: {{ request()->query() && !$errors->any() ? 'false' : 'true' }} }" class="bg-gradient-to-br from-emerald-700 via-teal-700 to-sky-700" :class="editing ? 'pt-10 pb-14' : 'py-5'">
-        <div class="app-content text-center">
-            <h1 class="text-3xl md:text-4xl font-bold text-white mb-2">{{ __('Explore Events') }}</h1>
-            <p x-show="editing" class="text-emerald-100 mb-8 text-sm">{{ __('Find events near you or search any destination around the world') }}</p>
+    <div x-data="{ editing: {{ $initialEditing ? 'true' : 'false' }} }" class="bg-gradient-to-br from-emerald-700 via-teal-700 to-sky-700 py-2">
+        <div class="app-content">
+            <h1 class="sr-only">{{ __('Explore Events') }}</h1>
 
-            <div x-show="!editing" class="flex flex-wrap justify-center items-center gap-3 mt-3" style="display: none;">
-                <span class="text-white text-sm">{{ __('Search results') }}@if(request('q')): {{ request('q') }}@endif @if(request('place')) ? {{ request('place') }}@endif</span>
-                <button type="button" @click="editing = true; $nextTick(() => document.querySelector('#searchForm input[name=q]').focus())" class="btn-secondary text-sm" aria-controls="searchForm">{{ __('Edit Filters') }}</button>
+            <div x-show="!editing" class="flex flex-wrap items-center justify-center gap-3" @if($initialEditing) style="display: none;" @endif>
+                <span class="text-white text-sm">{{ __('Search results') }}@if(request('q')): {{ request('q') }}@endif @if(request('place')) &middot; {{ request('place') }}@endif</span>
+                <a role="button" href="{{ route('search', array_merge(request()->query(), ['edit_filters' => '1'])) }}" @click.prevent="editing = true; $nextTick(() => document.querySelector('#searchForm input[name=q]').focus())" class="btn-secondary text-sm" aria-controls="searchForm">{{ __('Edit Filters') }}</a>
                 <a href="{{ route('search') }}" class="btn-secondary text-sm">{{ __('Clear') }}</a>
             </div>
-            <form x-show="editing" method="GET" action="{{ route('search') }}" id="searchForm" class="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-5 max-w-4xl mx-auto">
+            <form x-show="editing" method="GET" action="{{ route('search') }}" id="searchForm" class="search-filter-form" @if(!$initialEditing) style="display: none;" @endif>
                 <input type="hidden" name="submitted" value="1">
                 @if($errors->any())
                     <div role="alert" class="mb-4 rounded-xl bg-red-50 p-3 text-left text-sm text-red-800">
                         <ul class="list-disc pl-5">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
                     </div>
                 @endif
-                {{-- Row 1: Main Search --}}
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
-                    <div class="relative">
-                        <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                        <input class="input-field pl-10 text-sm" type="text" name="q" placeholder="{{ __('What? (keyword, event name...)') }}" value="{{ request('q') }}">
-                    </div>
-                    <div class="relative">
-                        <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/></svg>
-                        <input class="input-field pl-10 text-sm" type="text" name="place" placeholder="{{ __('Where? (city, destination...)') }}" value="{{ request('place') }}">
-                    </div>
-                    <select class="input-field text-sm" name="category_id">
+                {{-- Keep incoming links intact while the visible controls stay compact. --}}
+                <input type="hidden" name="lat" id="latField" value="{{ request('lat') }}">
+                <input type="hidden" name="lng" id="lngField" value="{{ request('lng') }}">
+                <input type="hidden" name="radius_km" id="radiusField" value="{{ request('radius_km', 25) }}">
+                @if(request()->filled('city'))
+                    <input type="hidden" name="city" value="{{ request('city') }}">
+                @endif
+                @if(request()->filled('sort'))
+                    <input type="hidden" name="sort" value="{{ request('sort') }}">
+                @endif
+                <div class="search-filter-primary">
+                    <input class="input-field text-sm search-filter-field search-filter-keyword" type="text" name="q" aria-label="{{ __('Keyword') }}" placeholder="{{ __('What? (keyword, event name...)') }}" value="{{ request('q') }}">
+                    <input class="input-field text-sm search-filter-field" name="place" aria-label="{{ __('Location') }}" placeholder="{{ __('City or destination') }}" value="{{ request('place') }}">
+                    <select class="input-field text-sm search-filter-field" name="category_id" aria-label="{{ __('Category') }}">
                         <option value="">{{ __('All Categories') }}</option>
                         @foreach($categories as $category)
                             <option value="{{ $category->id }}" @selected((int) request('category_id') === $category->id)>{{ $category->name }}</option>
                         @endforeach
                     </select>
-                </div>
-
-                {{-- Row 2: Filters --}}
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3">
-                    <select class="input-field text-sm" name="event_type">
+                    <select class="input-field text-sm search-filter-field" name="event_type" aria-label="{{ __('Event price') }}">
                         <option value="">{{ __('Free + Paid') }}</option>
                         <option value="free" @selected(request('event_type') === 'free')>{{ __('Free Only') }}</option>
                         <option value="paid" @selected(request('event_type') === 'paid')>{{ __('Paid Only') }}</option>
                     </select>
-                    <input class="input-field text-sm" type="date" name="start_date" value="{{ request('start_date') }}" placeholder="{{ __('From date') }}">
-                    <input class="input-field text-sm" type="date" name="end_date" value="{{ request('end_date') }}" placeholder="{{ __('To date') }}">
-                    <select class="input-field text-sm" name="sort">
-                        <option value="date_asc" @selected(request('sort', 'date_asc') === 'date_asc')>{{ __('Soonest first') }}</option>
-                        <option value="date_desc" @selected(request('sort') === 'date_desc')>{{ __('Latest first') }}</option>
-                        <option value="distance" @selected(request('sort') === 'distance')>{{ __('Nearest') }}</option>
-                        <option value="price_asc" @selected(request('sort') === 'price_asc')>{{ __('Price: Low–High') }}</option>
-                        <option value="featured" @selected(request('sort') === 'featured')>{{ __('Featured first') }}</option>
-                    </select>
+                    <input class="input-field text-sm search-filter-field" type="date" name="start_date" aria-label="{{ __('From date') }}" value="{{ request('start_date') }}">
+                    <input class="input-field text-sm search-filter-field" type="date" name="end_date" aria-label="{{ __('To date') }}" value="{{ request('end_date') }}">
+                    <div class="search-filter-actions">
+                        <button type="submit" class="btn-primary text-sm px-4">{{ __('Search Events') }}</button>
+                        <a href="{{ route('search') }}" class="btn-secondary text-sm px-4">{{ __('Clear') }}</a>
+                    </div>
                 </div>
 
-                {{-- Row 3: Location --}}
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
-                    <input class="input-field text-sm" type="number" step="0.000001" name="lat" id="latField" placeholder="{{ __('Latitude') }}" value="{{ request('lat') }}">
-                    <input class="input-field text-sm" type="number" step="0.000001" name="lng" id="lngField" placeholder="{{ __('Longitude') }}" value="{{ request('lng') }}">
-                    <input class="input-field text-sm" type="number" name="radius_km" id="radiusField" placeholder="{{ __('Radius (km)') }}" value="{{ request('radius_km', 25) }}">
-                </div>
-
-                {{-- Row 4: Target Audience --}}
-                <div class="mb-4 pt-2 border-t border-white/10 text-left">
-                    <span class="block text-white/80 text-xs font-bold uppercase tracking-wider mb-2">
+                <div class="search-filter-secondary">
+                {{-- Target Audience --}}
+                <div class="search-filter-audience">
+                    <span class="search-filter-label">
                         {{ __('Target Audience:') }}
                     </span>
                     @php
@@ -81,10 +95,10 @@
                             $currentAudienceReq = array_map('trim', explode(',', request('audience')));
                         }
                     @endphp
-                    <div class="flex flex-wrap items-center gap-2">
+                    <div class="search-filter-audience">
                         @foreach($audienceFilterOptions as $audKey => $audMeta)
                             @php $isAudChecked = in_array($audKey, $currentAudienceReq, true); @endphp
-                            <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-all border {{ $isAudChecked ? 'bg-white text-emerald-800 border-white shadow-sm' : 'bg-white/15 text-white border-white/20 hover:bg-white/25' }}">
+                            <label class="inline-flex items-center gap-1 px-2 py-1 rounded-xl text-xs font-semibold cursor-pointer transition-all border {{ $isAudChecked ? 'bg-white text-emerald-800 border-white shadow-sm' : 'bg-white/15 text-white border-white/20 hover:bg-white/25' }}">
                                 <input type="checkbox" name="audience[]" value="{{ $audKey }}" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" @checked($isAudChecked)>
                                 <span>{{ $audMeta['icon'] }} {{ $audMeta['label'] }}</span>
                             </label>
@@ -93,14 +107,14 @@
                 </div>
 
                 {{-- Location Shortcuts --}}
-                <div class="flex flex-wrap items-center gap-2 mb-4">
-                    <button type="button" id="useMyLocationBtn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white text-emerald-700 font-semibold text-sm shadow hover:shadow-md transition-all hover:-translate-y-0.5">
+                <div class="search-filter-location">
+                    <button type="button" id="useMyLocationBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white text-emerald-700 font-semibold text-sm shadow hover:shadow-md transition-all hover:-translate-y-0.5">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/></svg>
                         {{ __('Use My Location') }}
                     </button>
-                    <span class="text-white/60 text-xs ml-1">{{ __('Radius:') }}</span>
+                    <span class="search-filter-label">{{ __('Radius:') }}</span>
                     @foreach([5,10,25,50,100] as $r)
-                        <button type="button" class="radius-btn px-3 py-1.5 rounded-xl text-sm font-medium transition-all border {{ request('radius_km', 25) == $r ? 'bg-white text-emerald-700 border-white shadow' : 'bg-white/15 text-white border-white/30 hover:bg-white/25' }}" data-radius="{{ $r }}">
+                        <button type="button" class="radius-btn px-2 py-1 rounded-xl text-xs font-medium transition-all border {{ request('radius_km', 25) == $r ? 'bg-white text-emerald-700 border-white shadow' : 'bg-white/15 text-white border-white/30 hover:bg-white/25' }}" data-radius="{{ $r }}">
                             {{ $r }} km
                         </button>
                     @endforeach
@@ -109,12 +123,6 @@
                     @endif
                 </div>
 
-                <div class="flex gap-3">
-                    <button type="submit" class="btn-primary flex-1 sm:flex-none sm:px-10 text-sm">
-                        <svg class="w-4 h-4 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                        {{ __('Search Events') }}
-                    </button>
-                    <a href="{{ route('search') }}" class="btn-secondary text-sm px-5">{{ __('Clear') }}</a>
                 </div>
             </form>
         </div>
@@ -125,11 +133,12 @@
 
             {{-- Map (collapsible) --}}
             <div x-data="{ showMap: {{ ((request()->filled('lat') && request()->filled('lng')) || request()->filled('place') || request()->filled('city')) ? 'true' : 'false' }} }">
-                <div class="relative flex flex-col sm:flex-row items-center justify-center gap-3 mb-3">
-                    <div class="text-center text-lg font-bold text-slate-900" aria-live="polite">
-                        {{ $events->total() }} {{ $events->total() === 1 ? __('event found') : __('events found') }}
+                <div class="relative flex flex-col sm:flex-row items-center justify-center gap-3 mb-3 sm:px-36">
+                    <div class="search-result-count text-center text-xl sm:text-2xl font-bold" aria-live="polite">
+                        <svg class="w-5 h-5 flex-shrink-0 opacity-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <span>{{ $events->total() }} {{ $events->total() === 1 ? __('event found') : __('events found') }}</span>
                         @if(request('q'))
-                            {{ __('for') }} "<span class="italic">{{ request('q') }}</span>"
+                            <span class="text-sm font-medium text-white/80">{{ __('for') }} "<span class="italic">{{ request('q') }}</span>"</span>
                         @endif
                     </div>
                     <button @click="showMap = !showMap; $nextTick(() => window.dispatchEvent(new Event('resize')))" :aria-expanded="showMap.toString()" aria-controls="eventsMap" class="btn-secondary text-xs px-4 py-2 sm:absolute sm:right-0">
@@ -139,7 +148,7 @@
                 </div>
 
                 <div x-show="showMap" x-transition class="surface p-3 mb-6">
-                    <div id="eventsMap" class="h-72 md:h-96 rounded-xl"></div>
+                    <div id="eventsMap" class="huddle-map h-72 md:h-96 rounded-xl overflow-hidden"></div>
                 </div>
             </div>
 
@@ -230,7 +239,6 @@
         })->values();
     @endphp
     @push('scripts')
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <script>
         // The URL identifies a search; session storage only remembers its local scroll position.
         const scrollKey = 'event-search-scroll:' + location.pathname + location.search;
@@ -251,16 +259,28 @@
         const lngField = document.getElementById('lngField');
         const radiusField = document.getElementById('radiusField');
 
+        document.querySelector('#searchForm input[name="place"]')?.addEventListener('input', () => {
+            latField.value = '';
+            lngField.value = '';
+            document.querySelector('#searchForm input[name="city"]')?.remove();
+        });
+
         document.getElementById('useMyLocationBtn')?.addEventListener('click', function () {
-            if (!navigator.geolocation) return alert('{{ __('Geolocation is not supported by your browser.') }}');
-            this.textContent = '📍 {{ __('Locating...') }}';
+            if (!navigator.geolocation) return alert({{ Js::from(__('Geolocation is not supported by your browser.')) }});
+            const locationButton = this;
+            const originalLabel = locationButton.innerHTML;
+            locationButton.textContent = {{ Js::from(__('Locating...')) }};
             navigator.geolocation.getCurrentPosition(function (position) {
                 latField.value = position.coords.latitude.toFixed(6);
                 lngField.value = position.coords.longitude.toFixed(6);
+                const form = document.getElementById('searchForm');
+                form.querySelector('input[name="place"]').value = '';
+                form.querySelector('input[name="city"]')?.remove();
                 if (!radiusField.value) radiusField.value = 25;
                 document.getElementById('searchForm').submit();
             }, function () {
-                alert('{{ __('Unable to get your location. Please allow location access.') }}');
+                locationButton.innerHTML = originalLabel;
+                alert({{ Js::from(__('Unable to get your location. Please allow location access.')) }});
             });
         });
 
@@ -277,44 +297,50 @@
         });
 
         const mapEl = document.getElementById('eventsMap');
-        if (mapEl && typeof L !== 'undefined') {
-            const map = L.map('eventsMap');
-            window.addEventListener('resize', () => map.invalidateSize());
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
-            }).addTo(map);
-
-            const points = @json($mapPoints);
-
-            if (points.length) {
-                const bounds = [];
-                points.forEach(function (p) {
-                    const label = p.type === 'free' ? '{{ __('FREE') }}' : '{{ __('PAID') }}';
-                    const icon = L.divIcon({
-                        html: '<div style="background:linear-gradient(135deg,#059669,#0284c7);color:white;padding:4px 8px;border-radius:8px;font-size:11px;font-weight:600;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.3)">' + label + '</div>',
-                        className: '',
-                        iconAnchor: [20, 20]
-                    });
-                    const m = L.marker([p.lat, p.lng], { icon }).addTo(map);
+        const points = {{ Js::from($mapPoints) }};
+        const fallback = () => {
+            mapEl.replaceChildren();
+            const message = document.createElement('p');
+            message.className = 'huddle-map-message';
+            message.setAttribute('role', 'status');
+            message.textContent = {{ Js::from(__('The map is unavailable. You can still browse the event list.')) }};
+            mapEl.append(message);
+        };
+        let searchMapStarted = false;
+        function showSearchMap() {
+            if (searchMapStarted || !mapEl || !mapEl.clientWidth) return;
+            searchMapStarted = true;
+            try {
+                const map = window.createHuddleMap(mapEl);
+                const timeout = setTimeout(() => { map.remove(); fallback(); }, 15000);
+                map.once('load', () => clearTimeout(timeout));
+                const bounds = new maplibregl.LngLatBounds();
+                for (const point of points) {
+                    const coordinates = [Number(point.lng), Number(point.lat)];
+                    bounds.extend(coordinates);
                     const popup = document.createElement('div');
                     const link = document.createElement('a');
-                    link.href = p.url;
+                    link.href = point.url;
                     link.dataset.searchEventLink = '';
-                    link.className = 'font-bold text-emerald-600';
-                    link.textContent = p.title;
+                    link.className = 'event-map-title';
+                    link.textContent = point.title;
                     const date = document.createElement('small');
-                    date.textContent = p.date || '';
-                    popup.append(link, document.createElement('br'), date);
-                    m.bindPopup(popup);
-                    bounds.push([p.lat, p.lng]);
-                });
-                map.fitBounds(bounds, { padding: [30, 30], maxZoom: 14 });
-            } else {
-                map.setView([20, 0], 2);
+                    date.className = 'event-map-date';
+                    date.textContent = point.date || '';
+                    popup.append(link, date);
+                    new maplibregl.Marker({ color: '#047857' })
+                        .setLngLat(coordinates)
+                        .setPopup(new maplibregl.Popup({ offset: 24 }).setDOMContent(popup))
+                        .addTo(map);
+                }
+                if (points.length) map.fitBounds(bounds, { padding: 48, maxZoom: 14, duration: 0 });
+            } catch (error) {
+                fallback();
             }
-        } else if (mapEl) {
-            mapEl.textContent = {{ Js::from(__('The map is unavailable. You can still browse the event list.')) }};
-            mapEl.setAttribute('role', 'status');
+        }
+        if (mapEl) {
+            if (typeof ResizeObserver !== 'undefined') new ResizeObserver(showSearchMap).observe(mapEl);
+            showSearchMap();
         }
     </script>
     @endpush

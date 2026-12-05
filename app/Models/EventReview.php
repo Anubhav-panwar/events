@@ -14,12 +14,14 @@ class EventReview extends Model
         'user_id',
         'order_id',
         'rating',
+        'organisation_rating',
         'review',
         'is_verified_attendee',
     ];
 
     protected $casts = [
         'rating' => 'integer',
+        'organisation_rating' => 'integer',
         'is_verified_attendee' => 'boolean',
     ];
 

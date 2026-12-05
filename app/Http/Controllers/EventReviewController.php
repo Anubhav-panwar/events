@@ -4,87 +4,76 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use App\Models\EventReview;
-use App\Models\Order;
-use App\Models\Ticket;
+use App\Services\ReviewEligibilityService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class EventReviewController extends Controller
 {
-    public function store(Request $request, string $slug)
+    public function feedback(Request $request, string $slug, ReviewEligibilityService $eligibility)
     {
         $event = Event::where('slug', $slug)->firstOrFail();
+        $this->authorize('view', $event);
+
+        if (!$eligibility->qualifyingOrder($request->user(), $event)) {
+            return $this->resumeBrowsing($request);
+        }
+
+        return view('events.feedback', compact('event'));
+    }
+
+    public function store(Request $request, string $slug, ReviewEligibilityService $eligibility)
+    {
+        $event = Event::where('slug', $slug)->firstOrFail();
+        $this->authorize('view', $event);
+
         $user = $request->user();
-        if ($user && $user->isBlocked()) {
-            abort(403, __('Your account has been blocked by administrators.'));
-        }
+        abort_if($user->isBlocked(), 403);
+        $order = $eligibility->qualifyingOrder($user, $event, false);
 
-        if (config('reviews.post_event_policy')) {
-            $order = app(\App\Services\ReviewEligibilityService::class)->qualifyingOrder($user, $event);
-            if (!$order) {
-                return back()->with('error', __('Feedback is available only after an eligible event has ended.'));
-            }
-            $validated = $request->validate([
-                'rating' => ['required', 'integer', 'between:1,5'],
-                'review' => ['nullable', 'string', 'max:1500'],
-            ]);
-            try {
-                EventReview::create([
-                    'event_id' => $event->id, 'user_id' => $user->id, 'order_id' => $order->id,
-                    'rating' => $validated['rating'], 'review' => trim($validated['review'] ?? '') ?: null,
-                    'is_verified_attendee' => (bool) config('reviews.require_check_in'),
-                ]);
-            } catch (\Illuminate\Database\QueryException $exception) {
-                if (!EventReview::where('event_id', $event->id)->where('user_id', $user->id)->exists()) {
-                    throw $exception;
-                }
-                return back()->with('error', __('Feedback has already been submitted for this event.'));
-            }
-            return back()->with('status', __('Thank you! Your review has been published.'));
-        }
-
-        // 1. Prevent host vendor from reviewing own event
-        if ($user->vendorProfile && (int) $event->vendor_profile_id === (int) $user->vendorProfile->id) {
-            return back()->with('error', __('Organizers cannot review their own events.'));
-        }
-
-        // 2. Verified attendee check
-        $order = Order::where('user_id', $user->id)
-            ->where('event_id', $event->id)
-            ->where(function ($q) {
-                $q->whereIn('status', ['paid', 'completed', 'active', 'confirmed', 'free'])
-                  ->orWhereNull('status');
-            })
-            ->latest()
-            ->first();
-
-        $hasTicket = Ticket::whereHas('orderItem', function ($q) use ($user, $event) {
-            $q->whereHas('order', fn ($oq) => $oq->where('user_id', $user->id))
-              ->whereHas('ticketType', fn ($tq) => $tq->where('event_id', $event->id));
-        })->exists();
-
-        if (!$order && !$hasTicket) {
-            return back()->with('error', __('Only verified attendees who booked tickets for this event can leave a review.'));
+        if (!$order) {
+            return back()->with('error', __('Feedback is available only after an eligible event has ended.'));
         }
 
         $validated = $request->validate([
             'rating' => ['required', 'integer', 'between:1,5'],
+            'organisation_rating' => ['required', 'integer', 'between:1,5'],
             'review' => ['nullable', 'string', 'max:1500'],
         ]);
 
-        EventReview::updateOrCreate(
-            [
-                'event_id' => $event->id,
-                'user_id' => $user->id,
-            ],
-            [
-                'order_id' => $order?->id,
-                'rating' => (int) $validated['rating'],
-                'review' => !empty($validated['review']) ? trim($validated['review']) : null,
-                'is_verified_attendee' => true,
-            ]
-        );
+        $saved = DB::transaction(function () use ($event, $user, $order, $validated, $eligibility) {
+            // Serialize review submissions for the same event and check eligibility again.
+            Event::whereKey($event->id)->lockForUpdate()->firstOrFail();
+            $order->newQuery()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+            $eligibleOrder = $eligibility->qualifyingOrder($user, $event->fresh(), false);
+            if (!$eligibleOrder || !$eligibleOrder->is($order)) {
+                return false;
+            }
 
-        return back()->with('status', __('Thank you! Your verified review has been published.'));
+            EventReview::updateOrCreate(
+                ['event_id' => $event->id, 'user_id' => $user->id],
+                [
+                    'order_id' => $order->id,
+                    'rating' => $validated['rating'],
+                    'organisation_rating' => $validated['organisation_rating'],
+                    'review' => trim($validated['review'] ?? '') ?: null,
+                    'is_verified_attendee' => (bool) config('reviews.require_check_in', true),
+                ]
+            );
+
+            return true;
+        });
+
+        if (!$saved) {
+            return back()->with('error', __('Your ticket no longer qualifies for feedback.'));
+        }
+
+        $message = __('Thank you! Your review has been published.');
+        if ($request->session()->has('event_feedback_return') || $request->input('feedback_flow') === '1') {
+            return $this->resumeBrowsing($request)->with('status', $message);
+        }
+
+        return redirect()->to(route('events.show', $event->slug).'#reviews-section')->with('status', $message);
     }
 
     public function destroy(Request $request, string $slug, EventReview $review)
@@ -96,5 +85,16 @@ class EventReviewController extends Controller
         $review->delete();
 
         return back()->with('status', __('Your review has been removed.'));
+    }
+
+    private function resumeBrowsing(Request $request)
+    {
+        $return = $request->session()->pull('event_feedback_return');
+        $route = $return['route'] ?? null;
+        if (!in_array($route, ['search', 'events.index', 'events.show'], true)) {
+            return redirect()->route('search');
+        }
+
+        return redirect()->route($route, array_merge($return['query'], $return['parameters']));
     }
 }

@@ -64,13 +64,13 @@ Route::middleware('auth')->group(function () {
 Route::get('/vendors', [VendorListController::class, 'index'])->name('vendors.index');
 Route::get('/vendors/{slug}', [\App\Http\Controllers\Vendor\VendorPublicController::class, 'show'])->name('vendors.show');
 Route::get('/v/{slug}/share/{channel}', [ShareController::class, 'vendorRedirect'])->name('vendors.share');
-Route::get('/e/{slug}', [EventController::class, 'show'])->name('events.show');
+Route::get('/e/{slug}', [EventController::class, 'show'])->middleware(\App\Http\Middleware\RequireEventFeedback::class)->name('events.show');
 Route::get('/e/{slug}/recommendations', [EventController::class, 'recommendations'])->name('events.recommendations');
 Route::get('/e/{slug}/ics', [\App\Http\Controllers\EventCalendarController::class, 'ics'])->name('events.ics');
 Route::get('/e/{slug}/calendar.ics', [\App\Http\Controllers\EventCalendarController::class, 'ics'])->name('events.calendar.ics');
 Route::get('/e/{slug}/share/{channel}', [ShareController::class, 'redirect'])->name('events.share');
-Route::get('/search', [\App\Http\Controllers\SearchController::class, 'index'])->name('search');
-Route::get('/events', [\App\Http\Controllers\SearchController::class, 'index'])->name('events.index');
+Route::get('/search', [\App\Http\Controllers\SearchController::class, 'index'])->middleware(\App\Http\Middleware\RequireEventFeedback::class)->name('search');
+Route::get('/events', [\App\Http\Controllers\SearchController::class, 'index'])->middleware(\App\Http\Middleware\RequireEventFeedback::class)->name('events.index');
 Route::get('/contact', fn() => view('contact'))->name('contact');
 Route::view('/about', 'pages.about')->name('about');
 Route::view('/services', 'pages.services')->name('services');
@@ -142,6 +142,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/vendors/{slug}/follow', [\App\Http\Controllers\FollowVendorController::class, 'store'])->name('vendors.follow');
     Route::delete('/vendors/{slug}/follow', [\App\Http\Controllers\FollowVendorController::class, 'destroy'])->name('vendors.unfollow');
 
+    Route::get('/e/{slug}/feedback', [\App\Http\Controllers\EventReviewController::class, 'feedback'])->name('events.feedback');
     Route::post('/e/{slug}/reviews', [\App\Http\Controllers\EventReviewController::class, 'store'])->name('events.reviews.store');
     Route::delete('/e/{slug}/reviews/{review}', [\App\Http\Controllers\EventReviewController::class, 'destroy'])->name('events.reviews.destroy');
     Route::post('/vendors/{slug}/reviews', [\App\Http\Controllers\VendorReviewController::class, 'store'])->name('vendors.reviews.store');

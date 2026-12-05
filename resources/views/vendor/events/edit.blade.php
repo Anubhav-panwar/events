@@ -501,6 +501,7 @@
                     <div class="md:col-span-2">
                         <label class="block text-xs font-bold text-slate-700 mb-1">{{ __('Description') }}</label>
                         <textarea name="description" class="input-field" rows="5">{{ old('description', $event->getRawOriginal('description') ?? $event->description) }}</textarea>
+                        <p class="mt-1 text-sm text-slate-600">{{ __('Organisers can add music styles, the running order and what attendees should expect. For example, cyberpunk or synthwave.') }}</p>
                     </div>
                 </div>
             </div>

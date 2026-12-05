@@ -45,49 +45,14 @@ class EventController extends Controller
 
         $event->load(['reviews.user']);
         if ($event->vendorProfile) {
-            $event->vendorProfile->loadCount('reviews')->loadAvg('reviews', 'rating');
+            $event->vendorProfile->loadCount(['reviews', 'organisationFeedback'])
+                ->loadAvg('reviews', 'rating')->loadAvg('organisationFeedback', 'organisation_rating');
         }
 
         $user = $request->user();
         $userReview = $user ? $event->reviews->firstWhere('user_id', $user->id) : null;
 
-        $canReview = false;
-        $reviewEligibilityMessage = null;
-
-        if ($user) {
-            if ($user->vendorProfile && (int) $event->vendor_profile_id === (int) $user->vendorProfile->id) {
-                $canReview = false;
-                $reviewEligibilityMessage = __('Organizers cannot review their own events.');
-            } else {
-                $hasOrder = \App\Models\Order::where('user_id', $user->id)
-                    ->where('event_id', $event->id)
-                    ->where(function ($q) {
-                        $q->whereIn('status', ['paid', 'completed', 'active', 'confirmed', 'free'])
-                          ->orWhereNull('status');
-                    })
-                    ->exists();
-
-                $hasTicket = \App\Models\Ticket::whereHas('orderItem', function ($q) use ($user, $event) {
-                    $q->whereHas('order', fn ($oq) => $oq->where('user_id', $user->id))
-                      ->whereHas('ticketType', fn ($tq) => $tq->where('event_id', $event->id));
-                })->exists();
-
-                if ($hasOrder || $hasTicket) {
-                    $canReview = true;
-                } else {
-                    $reviewEligibilityMessage = __('Only verified attendees who booked tickets for this event can leave a review.');
-                }
-            }
-        } else {
-            $reviewEligibilityMessage = __('Sign in with your ticket-booking account to leave a review.');
-        }
-
-        if (config('reviews.post_event_policy')) {
-            $canReview = (bool) app(\App\Services\ReviewEligibilityService::class)->qualifyingOrder($user, $event);
-            if (!$canReview) {
-                $reviewEligibilityMessage = __('Feedback is available only after an eligible event has ended.');
-            }
-        }
+        $canReview = (bool) app(\App\Services\ReviewEligibilityService::class)->qualifyingOrder($user, $event, false);
 
         $reviewsCount = $event->reviews->count();
         $averageRating = $reviewsCount > 0 ? (float) round($event->reviews->avg('rating'), 1) : 0.0;
@@ -118,7 +83,6 @@ class EventController extends Controller
             'recommendedEvents',
             'userReview',
             'canReview',
-            'reviewEligibilityMessage',
             'averageRating',
             'reviewsCount',
             'ratingCounts'

@@ -93,10 +93,14 @@ class SearchController extends Controller
             $query->whereDate('event_date', '<=', $validated['end_date']);
         }
 
-        if (!empty($validated['city'])) {
-            $query->where(function ($w) use ($validated) {
-                $w->where('city', 'like', '%' . $validated['city'] . '%')
-                    ->orWhere('address', 'like', '%' . $validated['city'] . '%');
+        $city = $validated['city'] ?? null;
+        if (!$city && !$resolvedPlace && !isset($validated['lat'], $validated['lng'])) {
+            $city = $validated['place'] ?? null;
+        }
+        if ($city) {
+            $query->where(function ($locations) use ($city) {
+                $locations->where('city', 'like', "%{$city}%")
+                    ->orWhere('address', 'like', "%{$city}%");
             });
         }
 

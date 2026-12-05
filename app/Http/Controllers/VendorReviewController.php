@@ -6,6 +6,7 @@ use App\Models\Order;
 use App\Models\VendorProfile;
 use App\Models\VendorReview;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class VendorReviewController extends Controller
 {
@@ -23,18 +24,19 @@ class VendorReviewController extends Controller
                 'rating' => ['required', 'integer', 'between:1,5'],
                 'review' => ['nullable', 'string', 'max:1500'],
             ]);
-            try {
-                VendorReview::create([
-                    'vendor_profile_id' => $vendor->id, 'user_id' => $user->id, 'order_id' => $order->id,
-                    'rating' => $validated['rating'], 'review' => trim($validated['review'] ?? '') ?: null,
-                    'is_verified_customer' => true,
-                ]);
-            } catch (\Illuminate\Database\QueryException $exception) {
-                if (!VendorReview::where('vendor_profile_id', $vendor->id)->where('user_id', $user->id)->exists()) {
-                    throw $exception;
-                }
-                return back()->with('error', __('Feedback has already been submitted for this organizer.'));
-            }
+            DB::transaction(function () use ($vendor, $user, $order, $validated) {
+                VendorProfile::whereKey($vendor->id)->lockForUpdate()->firstOrFail();
+                VendorReview::updateOrCreate(
+                    ['vendor_profile_id' => $vendor->id, 'user_id' => $user->id],
+                    [
+                        'order_id' => $order->id,
+                        'rating' => $validated['rating'],
+                        'review' => trim($validated['review'] ?? '') ?: null,
+                        'is_verified_customer' => true,
+                    ]
+                );
+            });
+
             return back()->with('status', __('Thank you! Your organizer review has been published.'));
         }
 

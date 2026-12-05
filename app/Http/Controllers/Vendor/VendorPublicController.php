@@ -27,7 +27,7 @@ class VendorPublicController extends Controller
             });
         }
 
-        $vendor->load(['reviews.user']);
+        $vendor->load(['reviews.user'])->loadCount('organisationFeedback')->loadAvg('organisationFeedback', 'organisation_rating');
 
         $user = auth()->user();
         $userVendorReview = $user ? $vendor->reviews->firstWhere('user_id', $user->id) : null;

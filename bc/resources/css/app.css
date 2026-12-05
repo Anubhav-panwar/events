@@ -1,0 +1,238 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-slate-50 text-slate-900 antialiased font-sans;
+    font-feature-settings: "ss01" on, "ss02" on, "cv02" on;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-bold tracking-tight text-slate-950;
+  }
+
+  p {
+    @apply leading-relaxed text-slate-700;
+  }
+
+  a {
+    @apply transition-colors duration-200;
+  }
+
+  ::selection {
+    @apply bg-emerald-200 text-emerald-900;
+  }
+}
+
+@layer components {
+  .app-shell {
+    @apply min-h-screen bg-slate-50;
+  }
+
+  .app-content {
+    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+  }
+
+  .page-section {
+    @apply py-8 md:py-10;
+  }
+
+  .surface {
+    @apply bg-white border border-slate-200 shadow-sm rounded-lg;
+  }
+
+  .page-title {
+    @apply text-2xl md:text-3xl text-slate-950 font-bold tracking-tight;
+  }
+
+  .page-subtitle {
+    @apply mt-2 text-sm md:text-base text-slate-600;
+  }
+
+  /* Solid Professional Buttons */
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-1.5 border border-red-600 bg-red-600 text-white hover:border-red-700 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-600 focus:ring-offset-2;
+  }
+
+  .users-directory-table {
+    width: 100%;
+    min-width: 1160px;
+    table-layout: fixed;
+  }
+
+  .users-directory-table th,
+  .users-directory-table td {
+    overflow-wrap: anywhere;
+  }
+
+  .user-block-reason {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .block-user-dialog {
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 480px) {
+    .block-user-actions {
+      flex-direction: column-reverse;
+      align-items: stretch;
+    }
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center px-6 py-2.5 rounded text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:ring-offset-2 transition-all duration-200 shadow-sm;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center px-6 py-2.5 rounded text-sm font-bold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-200 focus:ring-offset-2 transition-all duration-200 shadow-sm;
+  }
+
+  .btn-outline {
+    @apply inline-flex items-center justify-center px-6 py-2.5 rounded text-sm font-bold border border-emerald-600 text-emerald-700 hover:bg-emerald-50 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 transition-all duration-200;
+  }
+
+  .btn-emerald {
+    @apply inline-flex items-center justify-center px-6 py-2.5 rounded text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2 transition-all duration-200 shadow-sm;
+  }
+
+  .badge {
+    @apply inline-flex items-center px-2.5 py-1 rounded text-xs font-bold bg-slate-100 text-slate-700 uppercase tracking-wider border border-slate-200;
+  }
+
+  .badge-emerald {
+    @apply inline-flex items-center px-2.5 py-1 rounded text-xs font-bold bg-emerald-50 text-emerald-700 uppercase tracking-wider border border-emerald-200;
+  }
+
+  .card {
+    @apply bg-white border border-slate-200 rounded-lg shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden;
+  }
+
+  .card-hover {
+    @apply transform transition-all duration-200 hover:-translate-y-0.5;
+  }
+
+  .section {
+    @apply py-16 md:py-20;
+  }
+
+  .section-header {
+    @apply text-3xl md:text-4xl text-slate-950 font-bold tracking-tight mb-4;
+  }
+
+  .section-subtitle {
+    @apply text-lg text-slate-600 max-w-2xl mx-auto;
+  }
+
+  .input-field {
+    @apply w-full px-4 py-2.5 border border-slate-300 rounded shadow-sm bg-white focus:ring-2 focus:ring-slate-900 focus:border-slate-900 transition-all duration-200 text-sm;
+  }
+
+  .feature-card {
+    @apply bg-white p-8 border border-slate-200 rounded-lg shadow-sm hover:shadow-md transition-all;
+  }
+
+  .brand-pill {
+    @apply inline-flex items-center justify-center rounded px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-slate-600 bg-slate-100 border border-slate-200;
+  }
+
+  .media-tile {
+    @apply relative overflow-hidden rounded border border-slate-200 shadow-sm;
+  }
+
+  .media-tile img {
+    @apply h-full w-full object-cover transition-transform duration-500;
+  }
+
+  .media-tile:hover img {
+    transform: scale(1.03);
+  }
+
+  .trust-item {
+    @apply flex items-start gap-3 rounded p-4 border border-slate-200 bg-white shadow-sm;
+  }
+
+  /* CRM Specific Layout & Component Classes */
+  .crm-sidebar {
+    background-color: #090e1a !important;
+    border-right: 1px solid #1e293b !important;
+    color: #cbd5e1;
+    width: 18rem;
+    flex-shrink: 0;
+  }
+
+  .crm-sidebar-header {
+    height: 4rem;
+    background-color: #0c1424;
+    border-bottom: 1px solid #1e293b;
+  }
+
+  .crm-nav-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.625rem 0.875rem;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #94a3b8;
+    transition: all 0.2s ease;
+  }
+
+  .crm-nav-item:hover {
+    color: #f1f5f9;
+    background-color: rgba(30, 41, 59, 0.7);
+  }
+
+  .crm-nav-item-active {
+    color: #34d399 !important;
+    background-color: rgba(16, 185, 129, 0.12) !important;
+    border: 1px solid rgba(16, 185, 129, 0.3) !important;
+    font-weight: 600;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  }
+
+  .crm-header {
+    height: 4rem;
+    background-color: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.02);
+  }
+
+  .crm-card {
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.875rem;
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04);
+  }
+
+  .crm-card:hover {
+    border-color: #cbd5e1;
+  }
+
+  .crm-kpi-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: 9999px;
+    font-size: 0.6875rem;
+    font-weight: 700;
+  }
+}

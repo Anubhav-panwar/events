@@ -236,3 +236,26 @@
     font-weight: 700;
   }
 }
+
+/* Event detail sections use the full content width below the booking summary. */
+.event-detail-content {
+  max-width: 88rem;
+}
+
+.event-detail-content h2,
+#recommended-events-section h2 {
+  line-height: 1.2;
+  letter-spacing: -.02em;
+}
+
+.event-detail-sections {
+  min-width: 0;
+}
+
+.event-detail-sections > .surface {
+  scroll-margin-top: 6rem;
+}
+
+#recommended-events-section .app-content {
+  max-width: 88rem;
+}

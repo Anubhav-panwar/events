@@ -13,6 +13,7 @@
     $apiKey = config('services.google.maps_api_key') ?: env('VITE_GOOGLE_MAPS_API_KEY');
     $pickerId = 'gmap_picker_' . uniqid();
 @endphp
+<x-map-assets />
 
 <div id="{{ $pickerId }}" class="space-y-3" x-data="googleMapPicker({
     initialLat: {{ is_numeric($lat) ? (float)$lat : 'null' }},
@@ -90,7 +91,7 @@
         {{-- Loading / Initializing Overlay --}}
         <div x-show="!mapReady" class="absolute inset-0 bg-slate-100/90 backdrop-blur-xs flex flex-col items-center justify-center gap-2 z-10 transition-opacity">
             <svg class="w-7 h-7 text-emerald-600 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>
-            <span class="text-xs font-semibold text-slate-600">{{ __('Loading Google Maps...') }}</span>
+            <span class="text-xs font-semibold text-slate-600">{{ __('Loading map...') }}</span>
         </div>
 
         {{-- Floating Tip overlay --}}
@@ -101,11 +102,11 @@
             </span>
         </div>
 
-        {{-- Fallback Notice if Leaflet fallback activated --}}
+        {{-- Fallback Notice if MapLibre fallback activated --}}
         <template x-if="usingFallback">
             <div class="absolute bottom-3 right-3 z-10">
                 <span class="px-2 py-0.5 bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold rounded shadow-xs">
-                    {{ __('OpenStreetMap / Leaflet Mode') }}
+                    {{ __('OpenStreetMap / MapLibre Mode') }}
                 </span>
             </div>
         </template>
@@ -151,7 +152,7 @@
 <script>
 function googleMapPicker(config) {
     // Keep SDK objects outside Alpine's reactive object graph.
-    const sdk = { map: null, marker: null, geocoder: null, autocomplete: null, leafletMap: null, leafletMarker: null };
+    const sdk = { map: null, marker: null, geocoder: null, autocomplete: null, fallbackMap: null, fallbackMarker: null };
     let selectionVersion = 0;
     return {
         apiKey: config.apiKey || '',
@@ -186,11 +187,11 @@ function googleMapPicker(config) {
                         this.initGoogleMap(defaultLat, defaultLng, defaultZoom);
                     })
                     .catch((err) => {
-                        console.warn('Google Maps API failed to load, falling back to Leaflet:', err);
-                        this.initLeafletFallback(defaultLat, defaultLng, defaultZoom);
+                        console.warn('Google Maps API failed to load, falling back to MapLibre:', err);
+                        this.initMapLibreFallback(defaultLat, defaultLng, defaultZoom);
                     });
             } else {
-                this.initLeafletFallback(defaultLat, defaultLng, defaultZoom);
+                this.initMapLibreFallback(defaultLat, defaultLng, defaultZoom);
             }
         },
 
@@ -211,7 +212,7 @@ function googleMapPicker(config) {
                 // Global auth failure handler
                 window.gm_authFailure = () => {
                     console.warn('Google Maps auth failure detected. Switching to fallback.');
-                    this.initLeafletFallback(this.coords.lat || 40.7128, this.coords.lng || -74.0060, 12);
+                    this.initMapLibreFallback(this.coords.lat || 40.7128, this.coords.lng || -74.0060, 12);
                 };
 
                 const script = document.createElement('script');
@@ -286,7 +287,7 @@ function googleMapPicker(config) {
                 this.mapReady = true;
             } catch (e) {
                 console.error('Error initializing Google Map:', e);
-                this.initLeafletFallback(lat, lng, zoom);
+                this.initMapLibreFallback(lat, lng, zoom);
             }
         },
 
@@ -451,9 +452,9 @@ function googleMapPicker(config) {
                 const lng = parseFloat(place?.lon);
                 if (!Number.isFinite(lat) || !Number.isFinite(lng)) throw new Error('No location found');
                 this.setCoordinates(lat, lng);
-                if (this.usingFallback && sdk.leafletMap) {
-                    sdk.leafletMap.setView([lat, lng], 15);
-                    this.placeLeafletMarker(lat, lng);
+                if (this.usingFallback && sdk.fallbackMap) {
+                    sdk.fallbackMap.jumpTo({ center: [lng, lat], zoom: 15 });
+                    this.placeMapLibreMarker(lat, lng);
                 } else if (sdk.map) {
                     sdk.map.setCenter({ lat, lng });
                     sdk.map.setZoom(16);
@@ -505,9 +506,9 @@ function googleMapPicker(config) {
                         sdk.map.setZoom(16);
                         this.placeGoogleMarker(cLat, cLng, true);
                         this.reverseGeocodeGoogle(cLat, cLng);
-                    } else if (sdk.leafletMap) {
-                        sdk.leafletMap.setView([cLat, cLng], 15);
-                        this.placeLeafletMarker(cLat, cLng);
+                    } else if (sdk.fallbackMap) {
+                        sdk.fallbackMap.jumpTo({ center: [cLng, cLat], zoom: 15 });
+                        this.placeMapLibreMarker(cLat, cLng);
                         this.reverseGeocodeFallback(cLat, cLng);
                     }
                 },
@@ -542,73 +543,52 @@ function googleMapPicker(config) {
                 sdk.marker.setMap(null);
                 sdk.marker = null;
             }
-            if (sdk.leafletMarker && sdk.leafletMap) {
-                sdk.leafletMap.removeLayer(sdk.leafletMarker);
-                sdk.leafletMarker = null;
+            if (sdk.fallbackMarker && sdk.fallbackMap) {
+                sdk.fallbackMarker.remove();
+                sdk.fallbackMarker = null;
             }
         },
 
-        initLeafletFallback(lat, lng, zoom) {
+        initMapLibreFallback(lat, lng, zoom) {
+            if (sdk.fallbackMap) return;
             this.usingFallback = true;
-            const loadLeafletAssets = () => {
-                if (window.L) {
-                    this.renderLeafletMap(lat, lng, zoom);
-                    return;
-                }
-
-                if (!document.getElementById('leaflet-css')) {
-                    const link = document.createElement('link');
-                    link.id = 'leaflet-css';
-                    link.rel = 'stylesheet';
-                    link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-                    document.head.appendChild(link);
-                }
-
-                const script = document.createElement('script');
-                script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-                script.onload = () => this.renderLeafletMap(lat, lng, zoom);
-                document.head.appendChild(script);
-            };
-
-            loadLeafletAssets();
-        },
-
-        renderLeafletMap(lat, lng, zoom) {
             try {
-                this.$refs.mapCanvas.innerHTML = '';
-                sdk.leafletMap = L.map(this.$refs.mapCanvas).setView([lat, lng], zoom);
-
-                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    attribution: '&copy; OpenStreetMap contributors',
-                    maxZoom: 19
-                }).addTo(sdk.leafletMap);
+                sdk.fallbackMap = window.createHuddleMap(this.$refs.mapCanvas, { center: [lng, lat], zoom });
+                const timeout = setTimeout(() => {
+                    this.locationError = {{ Js::from(__('The map could not load. Address search is still available.')) }};
+                    sdk.fallbackMarker?.remove();
+                    sdk.fallbackMap?.remove();
+                    sdk.fallbackMarker = null;
+                    sdk.fallbackMap = null;
+                }, 15000);
+                sdk.fallbackMap.once('load', () => clearTimeout(timeout));
 
                 if (this.hasCoords) {
-                    this.placeLeafletMarker(lat, lng);
+                    this.placeMapLibreMarker(lat, lng);
                 }
 
-                sdk.leafletMap.on('click', (e) => {
-                    const cLat = e.latlng.lat;
-                    const cLng = e.latlng.lng;
+                sdk.fallbackMap.on('click', (e) => {
+                    const cLat = e.lngLat.lat;
+                    const cLng = e.lngLat.lng;
                     this.setCoordinates(cLat, cLng);
-                    this.placeLeafletMarker(cLat, cLng);
+                    this.placeMapLibreMarker(cLat, cLng);
                     this.reverseGeocodeFallback(cLat, cLng);
                 });
 
                 this.mapReady = true;
             } catch (err) {
-                console.error('Leaflet initialization failed:', err);
+                this.locationError = {{ Js::from(__('The map could not load. Address search is still available.')) }};
                 this.mapReady = true;
             }
         },
 
-        placeLeafletMarker(lat, lng) {
-            if (sdk.leafletMarker) {
-                sdk.leafletMarker.setLatLng([lat, lng]);
+        placeMapLibreMarker(lat, lng) {
+            if (sdk.fallbackMarker) {
+                sdk.fallbackMarker.setLngLat([lng, lat]);
             } else {
-                sdk.leafletMarker = L.marker([lat, lng], { draggable: true }).addTo(sdk.leafletMap);
-                sdk.leafletMarker.on('dragend', () => {
-                    const pos = sdk.leafletMarker.getLatLng();
+                sdk.fallbackMarker = new maplibregl.Marker({ draggable: true, color: '#047857' }).setLngLat([lng, lat]).addTo(sdk.fallbackMap);
+                sdk.fallbackMarker.on('dragend', () => {
+                    const pos = sdk.fallbackMarker.getLngLat();
                     this.setCoordinates(pos.lat, pos.lng);
                     this.reverseGeocodeFallback(pos.lat, pos.lng);
                 });

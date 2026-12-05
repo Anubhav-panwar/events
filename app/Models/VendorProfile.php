@@ -93,6 +93,13 @@ class VendorProfile extends Model
         return $this->hasMany(VendorReview::class);
     }
 
+    public function organisationFeedback()
+    {
+        return $this->hasManyThrough(EventReview::class, Event::class)
+            ->where('events.status', 'published')
+            ->whereNotNull('event_reviews.organisation_rating');
+    }
+
     public function averageRating(): float
     {
         return (float) round($this->reviews()->avg('rating') ?? 0, 1);
