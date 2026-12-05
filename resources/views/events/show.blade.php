@@ -63,72 +63,49 @@
         $hasOrdersBuyRoute = \Illuminate\Support\Facades\Route::has('orders.buy');
     @endphp
 
-    <div class="app-content py-4">
+    <div class="event-showcase-shell py-4">
         <a href="{{ $backToResultsUrl }}" class="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:text-emerald-900">&larr; {{ $backToResultsUrl === route('search') ? __('Explore Events') : __('Back to Results') }}</a>
     </div>
 
-    {{-- Interactive Hero & Media Showcase --}}
-    <div x-data="{
+    {{-- Event photo showcase --}}
+    <div class="event-showcase-shell" x-data="{
         activeIdx: 0,
         photos: {{ Js::from($imageUrls) }},
-        get currentPhoto() {
-            return this.photos.length > 0 ? this.photos[this.activeIdx]?.url : {{ Js::from($heroBg) }};
-        },
-        next() {
-            if (this.photos.length > 1) {
-                this.selectPhoto((this.activeIdx + 1) % this.photos.length);
-            }
-        },
-        prev() {
-            if (this.photos.length > 1) {
-                this.selectPhoto((this.activeIdx - 1 + this.photos.length) % this.photos.length);
-            }
-        },
-        selectPhoto(idx) {
-            this.activeIdx = idx;
-            const strip = this.$refs.thumbnails;
-            const thumb = strip?.children[idx];
-            if (thumb && (thumb.offsetLeft < strip.scrollLeft || thumb.offsetLeft + thumb.offsetWidth > strip.scrollLeft + strip.clientWidth)) {
-                strip.scrollLeft = thumb.offsetLeft - (strip.clientWidth - thumb.offsetWidth) / 2;
-            }
-        },
-        openLightboxAt(idx) {
-            window.openLightboxIndex(idx);
-        }
-    }" class="relative bg-slate-950 overflow-hidden group" role="region" aria-label="{{ __('Event photo carousel') }}" @keydown.left.prevent="prev()" @keydown.right.prevent="next()">
-        {{-- Background active image --}}
-        <div class="relative h-80 sm:h-96 md:h-[420px] w-full overflow-hidden">
-            <img src="{{ $heroBg }}" :src="currentPhoto" class="w-full h-full object-contain" alt="{{ $event->title }}">
-            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/40 to-slate-900/30"></div>
-
-            {{-- Prev / Next Controls on Hero --}}
-            <template x-if="photos.length > 1">
-                <div class="absolute inset-y-0 inset-x-4 flex items-center justify-between pointer-events-none z-20">
-                    <button @click="prev()" type="button" aria-label="{{ __('Previous photo') }}" class="pointer-events-auto p-2.5 rounded-full bg-slate-900/70 hover:bg-slate-900 text-white shadow-lg backdrop-blur-sm border border-white/15 transition-all hover:scale-110">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>
+        get currentPhoto() { return this.photos.length ? this.photos[this.activeIdx].url : {{ Js::from($heroBg) }}; },
+        next() { if (this.photos.length > 1) this.activeIdx = (this.activeIdx + 1) % this.photos.length; },
+        prev() { if (this.photos.length > 1) this.activeIdx = (this.activeIdx - 1 + this.photos.length) % this.photos.length; },
+        selectPhoto(index) { this.activeIdx = index; }
+    }" role="region" aria-label="{{ __('Event photo carousel') }}" @keydown.left.prevent="prev()" @keydown.right.prevent="next()">
+        <div class="event-showcase-grid {{ $totalPhotos <= 1 ? 'event-showcase-grid--single' : '' }}">
+            <div class="event-showcase-main">
+                <img src="{{ $heroBg }}" :src="currentPhoto" :alt="photos[activeIdx]?.caption || {{ Js::from($event->title) }}" class="event-showcase-main-image">
+                @if($totalPhotos > 1)
+                    <button type="button" @click="prev()" class="event-showcase-arrow event-showcase-arrow--prev" aria-label="{{ __('Previous photo') }}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M15 19l-7-7 7-7"/></svg>
                     </button>
-                    <button @click="next()" type="button" aria-label="{{ __('Next photo') }}" class="pointer-events-auto p-2.5 rounded-full bg-slate-900/70 hover:bg-slate-900 text-white shadow-lg backdrop-blur-sm border border-white/15 transition-all hover:scale-110">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+                    <button type="button" @click="next()" class="event-showcase-arrow event-showcase-arrow--next" aria-label="{{ __('Next photo') }}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M9 19l7-7-7-7"/></svg>
                     </button>
-                </div>
-            </template>
-
-            {{-- Top Badges: Photo Counter & Fullscreen button --}}
-            <div class="absolute top-4 right-4 z-20 flex items-center gap-2">
-                <template x-if="photos.length > 0">
-                    <span class="px-3 py-1.5 rounded-full bg-slate-900/80 backdrop-blur-md text-white text-xs font-semibold border border-white/20 shadow-md flex items-center gap-1.5">
-                        <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                        <span x-text="(activeIdx + 1) + ' / ' + photos.length"></span>
-                    </span>
-                </template>
-                <button type="button" @click="openLightboxAt(activeIdx)" class="px-3 py-1.5 rounded-full bg-white/90 hover:bg-white text-slate-900 text-xs font-bold shadow-md transition-all hover:scale-105 flex items-center gap-1.5">
-                    <svg class="w-3.5 h-3.5 text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
-                    <span>{{ __('Full View') }}</span>
-                </button>
+                @endif
+                @if($totalPhotos > 0)
+                    <span class="event-showcase-count" x-text="(activeIdx + 1) + ' / ' + photos.length">1 / {{ $totalPhotos }}</span>
+                    <button type="button" @click="window.openLightboxIndex(activeIdx)" class="event-showcase-fullview">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8V4h4M20 8V4h-4M4 16v4h4m12-4v4h-4"/></svg>
+                        {{ __('Full view') }}
+                    </button>
+                @endif
             </div>
-
-            {{-- Hero Title and Info --}}
-            <div class="relative app-content h-full flex flex-col justify-end pb-8 z-10">
+            @if($totalPhotos > 1)
+                <div class="event-showcase-previews event-showcase-previews--{{ min($totalPhotos - 1, 4) }}" aria-label="{{ __('Choose a photo') }}">
+                    @foreach($images->skip(1)->take(4) as $photo)
+                        <button type="button" @click="selectPhoto({{ $loop->iteration }})" :aria-pressed="activeIdx === {{ $loop->iteration }}" aria-label="{{ __('Photo') }} {{ $loop->iteration + 1 }}" class="event-showcase-preview">
+                            <img src="{{ $photo->url }}" alt="{{ $photo->original_name ?? $event->title }}" loading="lazy">
+                        </button>
+                    @endforeach
+                </div>
+            @endif
+        </div>
+        <div class="event-showcase-heading">
                 <div class="max-w-3xl">
                     <div class="flex flex-wrap gap-2 mb-3">
                         <span class="badge bg-slate-900/80 text-emerald-300 border-emerald-500/30">{{ strtoupper($event->event_type === 'free' ? __('FREE') : ($event->event_type === 'paid' ? __('PAID') : __('TBA'))) }}</span>
@@ -152,51 +129,32 @@
                             <span class="badge bg-emerald-600 text-white border-none">{{ __($event->category->name) }}</span>
                         @endif
                     </div>
-                    <h1 class="text-2xl md:text-4xl font-bold text-white leading-tight tracking-tight">{{ __($event->title) }}</h1>
-                    <div class="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-slate-200 text-sm font-medium">
+                    <h1 class="text-2xl md:text-4xl font-bold text-slate-950 leading-tight tracking-tight">{{ __($event->title) }}</h1>
+                    <div class="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-slate-600 text-sm font-medium">
                         <span class="flex items-center gap-1.5">
-                            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                            <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                             {{ $isDateConfirmed ? ($event->event_date?->translatedFormat('l, M j, Y') ?? $event->event_date?->format('l, M j, Y')) : __('Date: To Be Announced') }}
                         </span>
                         @if($isDateConfirmed && $startTimeStr)
                             <span class="flex items-center gap-1.5">
-                                <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                                 {{ $startTimeStr }}{{ $endTimeStr ? ' – '.$endTimeStr : '' }}
                             </span>
                         @else
                             <span class="flex items-center gap-1.5">
-                                <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                                 {{ __('Time: To Be Announced') }}
                             </span>
                         @endif
                         @if($event->venue_name || $event->city)
                             <span class="flex items-center gap-1.5">
-                                <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/></svg>
+                                <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/></svg>
                                 {{ __($event->venue_name) ?: (__($event->city) ?: __('TBA')) }}
                             </span>
                         @endif
                     </div>
                 </div>
             </div>
-        </div>
-
-        {{-- Dynamic Thumbnail Selector Bar (when multiple images exist) --}}
-        <template x-if="photos.length > 1">
-            <div class="bg-slate-900 border-t border-slate-800 px-4 py-3">
-                <div x-ref="thumbnails" class="app-content max-w-6xl relative flex items-center gap-3 overflow-x-auto py-1">
-                    <template x-for="(p, idx) in photos" :key="idx">
-                        <button type="button"
-                                @click="selectPhoto(idx)"
-                                :aria-pressed="activeIdx === idx"
-                                :aria-label="{{ Js::from(__('Photo')) }} + ' ' + (idx + 1)"
-                                class="relative w-16 h-12 sm:w-20 sm:h-14 rounded-lg overflow-hidden border-2 shrink-0 transition-all cursor-pointer"
-                                :class="activeIdx === idx ? 'border-emerald-400 ring-2 ring-emerald-400/40 scale-105 shadow-md' : 'border-slate-700 opacity-60 hover:opacity-100'">
-                            <img :src="p.url" loading="lazy" class="w-full h-full object-cover" :alt="p.caption">
-                        </button>
-                    </template>
-                </div>
-            </div>
-        </template>
     </div>
 
     <section class="page-section">

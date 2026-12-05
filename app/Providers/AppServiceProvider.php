@@ -26,6 +26,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         if ($this->app->isProduction()) {
+            // Detailed exception pages must never be rendered for production requests,
+            // even if an obsolete cached configuration has debug enabled.
+            config(['app.debug' => false]);
             $hotFile = public_path('hot');
             if (is_file($hotFile)) {
                 @unlink($hotFile);
