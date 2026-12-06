@@ -239,14 +239,14 @@
 
 /* Event detail sections use the full content width below the booking summary. */
 .event-showcase-shell {
-  max-width: 110rem;
+  max-width: 88rem;
   margin-inline: auto;
   padding-inline: 1rem;
 }
 
 .event-showcase-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
   gap: .5rem;
   height: clamp(25rem, 38vw, 41rem);
 }
@@ -256,7 +256,7 @@
 .event-showcase-main-image, .event-showcase-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .event-showcase-previews { display: grid; min-width: 0; min-height: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: .5rem; }
 .event-showcase-previews--1 { grid-template-columns: 1fr; grid-template-rows: 1fr; }
-.event-showcase-previews--2 { grid-template-rows: 1fr; }
+.event-showcase-previews--2 { grid-template-columns: 1fr; grid-template-rows: repeat(2, minmax(0, 1fr)); }
 .event-showcase-previews--3 .event-showcase-preview:first-child { grid-row: span 2; }
 .event-showcase-preview { padding: 0; border: 0; cursor: pointer; }
 .event-showcase-preview img { transition: transform .2s ease; }
@@ -273,7 +273,31 @@
 .event-showcase-fullview { right: 1.25rem; color: #0f172a; background: white; cursor: pointer; }
 .event-showcase-fullview:hover { background: #ecfdf5; }
 .event-showcase-fullview svg { width: 1rem; height: 1rem; }
-.event-showcase-heading { padding-block: 1.75rem .25rem; }
+.event-showcase-heading { padding-block: 1.25rem .25rem; }
+
+.event-summary-card { padding: 1.5rem; }
+.event-summary-card h2 { color: #0f172a; font-size: 1.125rem; font-weight: 750; line-height: 1.3; }
+.event-summary-about, .event-summary-details { padding-bottom: 1.25rem; border-bottom: 1px solid #e2e8f0; }
+.event-summary-about p { margin-top: .5rem; color: #334155; font-size: .9375rem; line-height: 1.6; }
+.event-summary-details { padding-top: 1.25rem; }
+.event-detail-list { display: grid; gap: 1rem; margin-top: 1rem; }
+.event-detail-row { display: grid; grid-template-columns: minmax(9.5rem, 40%) 1fr; gap: .75rem; align-items: start; font-size: .875rem; }
+.event-detail-row dt { display: flex; align-items: center; gap: .7rem; color: #0f172a; font-weight: 700; }
+.event-detail-row dt svg { width: 1.15rem; height: 1.15rem; flex: none; color: #059669; }
+.event-detail-row dd { min-width: 0; color: #334155; }
+.event-detail-row dd strong { display: block; color: #0f172a; }
+.event-detail-row dd:not(.event-detail-tags) > span { display: block; }
+.event-detail-row .event-detail-tags { display: flex; flex-wrap: wrap; gap: .35rem; }
+.event-detail-tags span { border-radius: 999px; padding: .25rem .65rem; background: #d1fae5; color: #065f46; font-size: .75rem; font-weight: 700; }
+.event-summary-organiser { padding-top: 1.25rem; }
+.event-organiser-content, .event-organiser-identity { display: flex; align-items: center; gap: .8rem; }
+.event-organiser-content { justify-content: space-between; flex-wrap: wrap; margin-top: .8rem; }
+.event-organiser-avatar { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: #10b981; color: white; font-size: 1.125rem; font-weight: 700; }
+.event-organiser-link { border: 1px solid #10b981; border-radius: .5rem; padding: .55rem .8rem; color: #047857; font-size: .75rem; font-weight: 700; }
+.event-organiser-link:hover { background: #ecfdf5; }
+.event-media-section, .event-location-section { border-top: 1px solid #e2e8f0; padding-top: 1.25rem; }
+.event-actions-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.event-actions-account { grid-column: 1 / -1; }
 
 @media (max-width: 767px) {
   .event-showcase-grid { height: auto; grid-template-columns: minmax(0, 1fr); }
@@ -286,6 +310,9 @@
   .event-showcase-count, .event-showcase-fullview { bottom: .75rem; }
   .event-showcase-count { left: .75rem; }
   .event-showcase-fullview { right: .75rem; }
+  .event-summary-card { padding: 1.125rem; }
+  .event-detail-row { grid-template-columns: minmax(7rem, 40%) 1fr; font-size: .8125rem; }
+  .event-actions-grid { grid-template-columns: 1fr; }
 }
 
 .event-detail-content {

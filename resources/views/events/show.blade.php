@@ -161,108 +161,71 @@
         <div class="app-content event-detail-content">
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
 
-                {{-- Main Content --}}
-                <div class="lg:col-span-2 min-w-0 space-y-6">
-
-                    {{-- Event Info Grid --}}
-                    <div class="surface p-5 sm:p-7">
-                        <h2 class="text-xl font-bold text-slate-900 mb-5">{{ __('Event Details') }}</h2>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-                            <div class="flex items-start gap-3 p-4 bg-slate-50 rounded-xl border border-slate-200">
-                                <div class="w-9 h-9 bg-white border border-slate-200 rounded flex items-center justify-center shrink-0">
-                                    <svg class="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                                </div>
-                                <div>
-                                    <p class="text-xs text-slate-500 font-bold uppercase tracking-wide">{{ __('Day & Time') }}</p>
-                                    @if($isDateConfirmed)
-                                        <p class="text-sm font-bold text-slate-900 mt-0.5">{{ $event->event_date?->translatedFormat('l, M j, Y') ?? $event->event_date?->format('l, M j, Y') }}</p>
-                                        <p class="text-sm text-slate-600">{{ $startTimeStr }}{{ $endTimeStr ? ' – '.$endTimeStr : '' }}</p>
-                                    @else
-                                        <p class="text-sm font-bold text-slate-900 mt-0.5">{{ __('Date: To Be Announced') }}</p>
-                                        <p class="text-sm text-slate-500">{{ __('Time: To Be Announced') }}</p>
-                                    @endif
-                                </div>
-                            </div>
-                            <div class="flex items-start gap-3 p-4 bg-slate-50 rounded-xl border border-slate-200">
-                                <div class="w-9 h-9 bg-white border border-slate-200 rounded flex items-center justify-center shrink-0">
-                                    <svg class="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/></svg>
-                                </div>
-                                <div>
-                                    <p class="text-xs text-slate-500 font-bold uppercase tracking-wide">{{ __('Where') }}</p>
-                                    <p class="text-sm font-bold text-slate-900 mt-0.5">{{ __($event->venue_name) ?: (__($event->city) ?: __('TBA')) }}</p>
-                                    @if($event->address)
-                                        <p class="text-sm text-slate-600">{{ __($event->address) }}</p>
-                                    @endif
-                                    @if($event->city)
-                                        <p class="text-sm text-slate-500">{{ __($event->city) }}{{ $event->country ? ', '.__($event->country) : '' }}</p>
-                                    @endif
-                                </div>
-                            </div>
-                            <div class="flex items-start gap-3 p-4 bg-slate-50 rounded-xl border border-slate-200">
-                                <div class="w-9 h-9 bg-white border border-slate-200 rounded flex items-center justify-center shrink-0">
-                                    <svg class="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5V4H2v16h5m10 0v4H7v-4m10 0H7"/></svg>
-                                </div>
-                                <div>
-                                    <p class="text-xs text-slate-500 font-bold uppercase tracking-wide">{{ __('For Whom') }}</p>
-                                    <p class="text-sm text-slate-900 mt-0.5 font-bold">{{ ($event->audience && count($event->audience)) ? implode(', ', array_map(fn($a) => __($a), $event->audience)) : __('Everyone welcome') }}</p>
-                                </div>
-                            </div>
-                            <div class="flex items-start gap-3 p-4 bg-slate-50 rounded-xl border border-slate-200">
-                                <div class="w-9 h-9 bg-white border border-slate-200 rounded flex items-center justify-center shrink-0">
-                                    <svg class="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
-                                </div>
-                                <div>
-                                    <p class="text-xs text-slate-500 font-bold uppercase tracking-wide">{{ __('Category / Tags') }}</p>
-                                    <div class="flex flex-wrap gap-1 mt-1">
-                                        @if($event->category)
-                                            <span class="badge text-xs">{{ __($event->category->name) }}</span>
+                {{-- Event information and organiser --}}
+                <div class="lg:col-span-2 min-w-0">
+                    <div class="surface event-summary-card">
+                        <div class="event-summary-about">
+                            <h2>{{ __('About this event') }}</h2>
+                            <p class="whitespace-pre-line break-words">{{ __($event->description) }}</p>
+                        </div>
+                        <div class="event-summary-details">
+                            <h2>{{ __('Event details') }}</h2>
+                            <dl class="event-detail-list">
+                                <div class="event-detail-row">
+                                    <dt><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3v3m8-3v3M4 9h16M5 5h14a1 1 0 011 1v13a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z"/></svg>{{ __('Date & Time') }}</dt>
+                                    <dd>
+                                        @if($isDateConfirmed)
+                                            <strong>{{ $event->event_date?->translatedFormat('l, M j, Y') }}</strong>
+                                            @if($startTimeStr)<span>{{ $startTimeStr }}{{ $endTimeStr ? ' ? '.$endTimeStr : '' }}</span>@endif
+                                        @else
+                                            <strong>{{ __('Date: To Be Announced') }}</strong><span>{{ __('Time: To Be Announced') }}</span>
                                         @endif
-                                        @if($event->tags && count($event->tags))
-                                            @foreach($event->tags as $tag)
-                                                <span class="px-2 py-0.5 bg-slate-100 text-slate-600 rounded-full text-xs">{{ __($tag) }}</span>
-                                            @endforeach
+                                    </dd>
+                                </div>
+                                <div class="event-detail-row">
+                                    <dt><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 00-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 00-7-7zm0 10a3 3 0 110-6 3 3 0 010 6z"/></svg>{{ __('Venue') }}</dt>
+                                    <dd><strong>{{ $event->venue_name ?: ($event->city ?: __('TBA')) }}</strong>
+                                        @if($event->address || $event->city || $event->country)<span>{{ implode(', ', array_filter([$event->address, $event->city, $event->country])) }}</span>@endif
+                                    </dd>
+                                </div>
+                                <div class="event-detail-row">
+                                    <dt><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zm-7 8a7 7 0 0114 0H5zm14-8a3 3 0 100-6 5 5 0 010 6zm2 7a8.9 8.9 0 00-2-5 5 5 0 014 5h-2zM5 12a3 3 0 110-6 5 5 0 000 6zm-2 7a5 5 0 014-5 8.9 8.9 0 00-2 5H3z"/></svg>{{ __('Age Requirement') }}</dt>
+                                    <dd><strong>{{ ($event->audience && count($event->audience)) ? implode(', ', array_map(fn($a) => __($a), $event->audience)) : __('Everyone welcome') }}</strong></dd>
+                                </div>
+                                <div class="event-detail-row">
+                                    <dt><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 4v7l9 9 9-9-9-9H5a2 2 0 00-2 2zm4 1a2 2 0 110 4 2 2 0 010-4z"/></svg>{{ __('Category / Tags') }}</dt>
+                                    <dd class="event-detail-tags">
+                                        @if($event->category)<span>{{ __($event->category->name) }}</span>@endif
+                                        @foreach($event->tags ?? [] as $tag)<span>{{ $tag }}</span>@endforeach
+                                        @if(!$event->category && empty($event->tags))<span>{{ __('Event') }}</span>@endif
+                                    </dd>
+                                </div>
+                            </dl>
+                        </div>
+                        <div class="event-summary-organiser">
+                            <h2>{{ __('Organised by') }}</h2>
+                            <div class="event-organiser-content">
+                                <div class="event-organiser-identity">
+                                    <div class="event-organiser-avatar">{{ strtoupper(substr($event->vendorProfile?->business_name ?? 'V', 0, 1)) }}</div>
+                                    <div>
+                                        <p class="font-bold text-slate-900">{{ $event->vendorProfile?->business_name ?? __('Event Host') }}</p>
+                                        <p class="text-xs text-slate-500">{{ __('Event Organiser') }}</p>
+                                        @if($event->vendorProfile && $event->vendorProfile->reviews_count > 0)
+                                            <p class="text-xs font-semibold text-amber-700">{{ number_format($event->vendorProfile->reviews_avg_rating, 1) }} / 5 ({{ $event->vendorProfile->reviews_count }} {{ $event->vendorProfile->reviews_count === 1 ? __('profile review') : __('profile reviews') }})</p>
                                         @endif
+                                        <x-organisation-score :vendor="$event->vendorProfile" />
                                     </div>
                                 </div>
+                                @if($event->vendorProfile && filled($event->vendorProfile->slug))
+                                    <a href="{{ route('vendors.show', $event->vendorProfile->slug) }}" class="event-organiser-link">{{ __('View Vendor Profile') }} <span aria-hidden="true">?</span></a>
+                                @endif
                             </div>
                         </div>
-
-                        <p class="text-base text-slate-700 leading-relaxed whitespace-pre-line break-words">{{ __($event->description) }}</p>
                     </div>
-
                 </div>
 
-                {{-- Sidebar --}}
+                {{-- Booking remains available beside the event details. --}}
                 <div class="space-y-5">
-                    {{-- Organiser Card --}}
-                    <div class="surface p-5">
-                        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">{{ __('Organiser') }}</p>
-                        <div class="flex items-center gap-3">
-                            <div class="w-12 h-12 bg-gradient-to-br from-emerald-400 to-teal-500 rounded-xl flex items-center justify-center text-white font-bold text-lg shrink-0">
-                                {{ strtoupper(substr($event->vendorProfile?->business_name ?? 'V', 0, 1)) }}
-                            </div>
-                            <div>
-                                @if($event->vendorProfile && filled($event->vendorProfile->slug))
-                                    <a href="{{ route('vendors.show', $event->vendorProfile->slug) }}" class="font-semibold text-emerald-700 hover:text-emerald-800 hover:underline">
-                                        {{ $event->vendorProfile->business_name }}
-                                    </a>
-                                @else
-                                    <span class="font-semibold text-slate-800">{{ $event->vendorProfile?->business_name ?? __('Event Host') }}</span>
-                                @endif
-                                <p class="text-xs text-slate-500 mt-0.5">{{ $event->vendorProfile?->city }}{{ $event->vendorProfile?->country ? ', '.$event->vendorProfile->country : '' }}</p>
-                                @if($event->vendorProfile && $event->vendorProfile->reviews_count > 0)
-                                    <p class="text-xs font-semibold text-amber-700 mt-1">{{ number_format($event->vendorProfile->reviews_avg_rating, 1) }} / 5 ({{ $event->vendorProfile->reviews_count }} {{ $event->vendorProfile->reviews_count === 1 ? __('profile review') : __('profile reviews') }})</p>
-                                @else
-                                    <p class="text-xs text-slate-500 mt-1">{{ __('No profile reviews yet') }}</p>
-                                @endif
-                                <x-organisation-score :vendor="$event->vendorProfile" />
-                            </div>
-                        </div>
-                        @if($event->vendorProfile && filled($event->vendorProfile->slug))
-                            <a href="{{ route('vendors.show', $event->vendorProfile->slug) }}" class="mt-4 block text-center text-sm text-emerald-700 hover:underline">{{ __('View Vendor Profile') }} &rarr;</a>
-                        @endif
-                    </div>
-
                     {{-- Tickets Card --}}
                     <div class="surface p-5">
                         <h3 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
@@ -532,7 +495,7 @@
             <div class="event-detail-sections space-y-6 mt-6">
                     {{-- Media Gallery --}}
                     @if($event->media->count() > 0)
-                        <div class="surface p-6" x-data="{ showAllMedia: false }">
+                        <div class="event-media-section" x-data="{ showAllMedia: false }">
                             <div class="flex items-center justify-between mb-4">
                                 <div>
                                     <h2 class="text-xl font-bold text-slate-900">{{ __('Photos & Videos') }}</h2>
@@ -540,18 +503,18 @@
                                 </div>
                                 <span class="badge bg-slate-100 text-slate-700 text-xs font-bold">{{ $event->media->count() }} {{ __('Media') }}</span>
                             </div>
-                            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                            <div class="grid grid-cols-2 sm:grid-cols-3 {{ $event->media->count() > 3 ? 'lg:grid-cols-4' : '' }} gap-3">
                                 @foreach($event->media as $m)
                                     <div @if($loop->index >= 4) x-show="showAllMedia" style="display: none;" @endif>
                                     @if($m->type === 'video')
-                                        <div class="rounded-xl border border-slate-200 overflow-hidden bg-black aspect-square flex items-center justify-center">
+                                        <div class="rounded-xl border border-slate-200 overflow-hidden bg-black aspect-[3/2] flex items-center justify-center">
                                             <video class="w-full h-full object-contain" src="{{ $m->url }}" preload="none" playsinline controls></video>
                                         </div>
                                     @else
                                         @php
                                             $photoIndex = $images->search(fn($img) => $img->id === $m->id);
                                         @endphp
-                                        <button type="button" aria-label="{{ __('View photo') }} {{ $loop->iteration }}" class="media-tile w-full aspect-square rounded-xl overflow-hidden border border-slate-200 cursor-pointer group relative shadow-sm hover:shadow-md" onclick="window.openLightboxIndex({{ $photoIndex !== false ? $photoIndex : 0 }})">
+                                        <button type="button" aria-label="{{ __('View photo') }} {{ $loop->iteration }}" class="media-tile w-full aspect-[3/2] rounded-xl overflow-hidden border border-slate-200 cursor-pointer group relative shadow-sm hover:shadow-md" onclick="window.openLightboxIndex({{ $photoIndex !== false ? $photoIndex : 0 }})">
                                             <img src="{{ $m->url }}" alt="{{ $m->original_name ?? $event->title }}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
                                             <div class="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
                                                 <svg class="w-7 h-7 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"/></svg>
@@ -580,7 +543,7 @@
                                 $venueMapUrl = "https://www.openstreetmap.org/?mlat={$event->latitude}&mlon={$event->longitude}#map=15/{$event->latitude}/{$event->longitude}";
                             }
                         @endphp
-                        <div class="surface p-6 space-y-4" id="event-location-card">
+                        <div class="event-location-section space-y-4" id="event-location-card">
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
                                 <div>
                                     <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
@@ -614,9 +577,9 @@
                     @endif
 
                     {{-- Save, Calendar & Share --}}
-                    <div class="surface p-6 space-y-5">
+                    <div class="event-actions-grid">
                         {{-- Calendar Integration --}}
-                        <div>
+                        <div class="surface p-5">
                             <div class="flex items-center justify-between mb-3">
                                 <h3 class="font-bold text-slate-900 flex items-center gap-2">
                                     <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
@@ -679,7 +642,7 @@
                             @endif
                         </div>
 
-                        <div class="border-t border-slate-100 pt-5">
+                        <div class="surface p-5">
                             {{-- Share --}}
                             <div class="flex items-center justify-between mb-3">
                                 <h3 class="font-bold text-slate-900 flex items-center gap-2">
@@ -727,7 +690,7 @@
 
                         {{-- Save / Reminder (logged-in users) --}}
                         @auth
-                            <div class="border-t border-slate-100 pt-5 flex flex-wrap gap-3">
+                            <div class="surface p-5 event-actions-account flex flex-wrap gap-3">
                                 @if($isSaved)
                                     <form method="POST" action="{{ $hasUnsaveRoute ? route('events.unsave', $event->slug) : url('/events/'.$event->slug.'/save') }}">
                                         @csrf
@@ -937,7 +900,7 @@
 
     {{-- Recommended Events Section ("You May Also Like") --}}
     @if(isset($recommendedEvents) && $recommendedEvents->isNotEmpty())
-        <section class="py-14 bg-slate-50/90 border-t border-slate-200" id="recommended-events-section" aria-labelledby="recommendations-heading">
+        <section class="py-8" id="recommended-events-section" aria-labelledby="recommendations-heading">
             <div class="app-content">
                 <div class="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-4">
                     <div>
@@ -967,7 +930,7 @@
                 </div>
 
                 {{-- Responsive Grid: 1 col on mobile, 2 cols on tablet, 4 cols on desktop --}}
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     @foreach($recommendedEvents as $recEvent)
                         <div class="relative">
                             @if(!empty($recEvent->recommendation_reasons) && count($recEvent->recommendation_reasons) > 0)
